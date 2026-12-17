@@ -951,11 +951,8 @@ function renderSummary(container) {
       </div>
       <button class="btn-block btn-secondary" onclick="autoFillFindings()">⚡ 一鍵將所有 Fail 項目帶入觀察與追蹤</button>
 
-      <label class="field-label">需後續追蹤事項 / Follow-up</label>
-      <textarea oninput="report.followUp=this.value;scheduleSave()" placeholder="列出需後續追蹤與改善的項目...">${escapeHtml(report.followUp)}</textarea>
-
-      <label class="field-label">觀察事項 / Findings</label>
-      <textarea oninput="report.findings=this.value;scheduleSave()" placeholder="現場重要觀察事項...">${escapeHtml(report.findings)}</textarea>
+      <label class="field-label">觀察事項與後續追蹤 / Findings & Follow-up</label>
+      <textarea style="min-height:110px;" oninput="report.findings=this.value;scheduleSave()" placeholder="現場重要觀察事項與需後續追蹤改善的項目...">${escapeHtml(report.findings)}</textarea>
     </div>
 
     <div class="card">
@@ -1133,7 +1130,6 @@ function autoFillFindings() {
   }
   const lines = linesArr.join('\n');
   report.findings = report.findings ? report.findings + '\n' + lines : lines;
-  report.followUp = report.followUp ? report.followUp + '\n' + lines : lines;
   scheduleSave();
   render();
   showToast(`已帶入 ${linesArr.length} 項 Fail 紀錄`);
@@ -1617,8 +1613,7 @@ async function exportDocx() {
   body += wTable(
     `<w:tr>${wCell(wPara(wRun('訪船總結 / VISIT SUMMARY', { bold: true, color: 'FFFFFF', size: 21 })), { span: 4, fill: '0F2942', width: 9600 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun(`完成 Completed：${s.completed} / ${s.total}`, { bold: true })), { width: 3000 })}${wCell(wPara(wRun(`Pass：${s.pass}`, { bold: true, color: '16A34A' })), { width: 2200 })}${wCell(wPara(wRun(`Fail：${s.fail}`, { bold: true, color: 'DC2626' })), { width: 2200 })}${wCell(wPara(wRun(`N/A：${s.na}`, { bold: true, color: '475569' })), { width: 2200 })}</w:tr>` +
-    `<w:tr>${wCell(wPara(wRun('需後續追蹤事項 / Follow-up：\n', { bold: true }) + wRun(report.followUp || '')), { span: 4, width: 9600 })}</w:tr>` +
-    `<w:tr>${wCell(wPara(wRun('觀察事項 / Findings：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 })}</w:tr>`
+    wTr(wCell(wPara(wRun('觀察事項與後續追蹤 / Findings & Follow-up：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 }))
   );
 
   const SECTIONS = [
@@ -1890,8 +1885,12 @@ document.getElementById('tabBar').addEventListener('click', (e) => {
     report = createEmptyReport();
     await dbPut(report);
     allReports = [report];
-  } else if (!report.customItems) {
-    report.customItems = [];
+  } else {
+    if (!report.customItems) report.customItems = [];
+    if (report.followUp && report.followUp.trim() && report.followUp !== report.findings) {
+      report.findings = report.findings ? (report.findings + '\n' + report.followUp) : report.followUp;
+      report.followUp = '';
+    }
   }
   render();
   if ('serviceWorker' in navigator) {
