@@ -1190,9 +1190,26 @@ async function exportDocx() {
       wPara(wRun('簡短結果／異常描述  REMARKS', { bold: true, size: 17, color: '475569' })) +
       wPara(wRun(st.remarks || ''));
 
+    // Color styling based on Pass / Fail / N/A
+    let headerFill = 'E2E8F0';
+    let headerTextColor = '0F2942';
+    let resultCellFill = '';
+    let resultTextColor = '';
+    if (st.result === 'Pass') {
+      headerFill = 'DCFCE7';
+      headerTextColor = '166534';
+      resultCellFill = 'F0FDF4';
+      resultTextColor = '16A34A';
+    } else if (st.result === 'Fail') {
+      headerFill = 'FEE2E2';
+      headerTextColor = '991B1B';
+      resultCellFill = 'FEF2F2';
+      resultTextColor = 'DC2626';
+    }
+
     body += wTable(
-      `<w:tr>${wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: '0F2942', size: 20 })), { span: 2, fill: 'E2E8F0', width: 9600 })}</w:tr>` +
-      `<w:tr>${wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18 })), { width: 4800 })}</w:tr>` +
+      `<w:tr>${wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: headerTextColor, size: 20 })), { span: 2, fill: headerFill, width: 9600 })}</w:tr>` +
+      `<w:tr>${wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor })), { width: 4800, fill: resultCellFill })}</w:tr>` +
       `<w:tr>${wCell(wPara(wRun('實測內容  ', { bold: true, size: 17 }) + wRun(c.testZh, { size: 17 })) + wPara(wRun('Test  ', { bold: true, size: 16, color: '475569' }) + wRun(c.testEn, { size: 16, color: '475569' })), { span: 2, width: 9600 })}</w:tr>` +
       `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
     );
