@@ -404,6 +404,7 @@
     <button class="tab" data-tab="accommodation">住艙 (05)</button>
     <button class="tab" data-tab="deck">甲板 (06-11)</button>
     <button class="tab" data-tab="engine">機艙 (12-22)</button>
+    <button class="tab" data-tab="other" id="otherTabBtn">其他項目 (+)</button>
     <button class="tab" data-tab="summary">總評與匯出</button>
   </div>
 </header>
@@ -501,7 +502,8 @@ function createEmptyReport() {
     overallComments: '',
     followUp: '',
     findings: '',
-    items
+    items,
+    customItems: []
   };
 }
 
@@ -533,6 +535,13 @@ function getStats() {
     else if (r === 'Fail') fail++;
     else if (r === 'N/A') na++;
   });
+  const customs = report.customItems || [];
+  customs.forEach(ci => {
+    if (ci.result === 'Pass') pass++;
+    else if (ci.result === 'Fail') fail++;
+    else if (ci.result === 'N/A') na++;
+  });
+  const total = CHECKLIST.length + customs.length;
   const completed = pass + fail + na;
   const scores = [
     report.ratings.condition,
@@ -542,13 +551,18 @@ function getStats() {
     report.ratings.crewOverall
   ].map(Number).filter(n => n > 0);
   const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : '';
-  return { completed, pass, fail, na, avg };
+  return { completed, total, pass, fail, na, avg };
 }
 
 function updateHeader() {
   const s = getStats();
   document.getElementById('headerTitle').textContent = report.vessel ? `🚢 ${report.vessel}` : '訪船檢查表';
-  document.getElementById('progressBadge').textContent = `${s.completed} / 22`;
+  document.getElementById('progressBadge').textContent = `${s.completed} / ${s.total}`;
+  const otherBtn = document.getElementById('otherTabBtn');
+  if (otherBtn) {
+    const cnt = (report.customItems || []).length;
+    otherBtn.textContent = cnt > 0 ? `其他項目 (${cnt})` : '其他項目 (+)';
+  }
 }
 
 // ================= UI Rendering =================
@@ -559,6 +573,7 @@ function render() {
   });
   const main = document.getElementById('appMain');
   if (currentTab === 'info') renderInfo(main);
+  else if (currentTab === 'other') renderOtherSection(main);
   else if (currentTab === 'summary') renderSummary(main);
   else renderChecklistSection(main, currentTab);
 }
@@ -666,6 +681,143 @@ function renderChecklistSection(container, secKey) {
   }).join('');
 }
 
+function renderOtherSection(container) {
+  if (!report.customItems) report.customItems = [];
+  const itemsHtml = report.customItems.map((ci, idx) => {
+    const num = String(CHECKLIST.length + idx + 1);
+    const statusCls = ci.result === 'Pass' ? 'status-Pass' : ci.result === 'Fail' ? 'status-Fail' : ci.result === 'N/A' ? 'status-NA' : '';
+    const photosHtml = (ci.photos || []).map((p, pIdx) => `
+      <div class="photo-thumb">
+        <img src="${p}" onclick="openAnnot('custom:${ci.id}', ${pIdx})" alt="photo">
+        <button class="photo-del" onclick="removeCustomPhoto('${ci.id}', ${pIdx})">×</button>
+        <span class="photo-edit-tag">點圖標註</span>
+      </div>
+    `).join('');
+
+    return `
+      <div class="card ${statusCls}">
+        <div class="item-head" style="align-items:center;margin-bottom:8px;">
+          <div class="item-title"><span class="item-num">${num}</span>自訂檢查項目</div>
+          <button class="btn-danger" onclick="deleteCustomItem('${ci.id}')">刪除項目</button>
+        </div>
+
+        <label class="field-label" style="margin-top:4px;">項目名稱 Item Title</label>
+        <input type="text" value="${escapeHtml(ci.title)}" placeholder="例如：貨艙艙蓋水密檢查 / 壓艙水處理系統" oninput="updateCustomField('${ci.id}','title',this.value)">
+
+        <label class="field-label">區域 Area（選填）</label>
+        <input type="text" value="${escapeHtml(ci.area)}" placeholder="例如：貨艙 / 甲板 / 機艙" oninput="updateCustomField('${ci.id}','area',this.value)">
+
+        <div class="result-group">
+          <button class="res-btn ${ci.result==='Pass'?'active-Pass':''}" onclick="setCustomResult('${ci.id}','Pass')">✓ Pass</button>
+          <button class="res-btn ${ci.result==='Fail'?'active-Fail':''}" onclick="setCustomResult('${ci.id}','Fail')">✕ Fail</button>
+          <button class="res-btn ${ci.result==='N/A'?'active-NA':''}" onclick="setCustomResult('${ci.id}','N/A')">— N/A</button>
+        </div>
+
+        <div class="photo-actions">
+          <label class="photo-btn">
+            📷 現場拍照
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleCustomPhotos(event,'${ci.id}')">
+          </label>
+          <label class="photo-btn">
+            🖼️ 相簿選取
+            <input type="file" accept="image/*" multiple style="display:none;" onchange="handleCustomPhotos(event,'${ci.id}')">
+          </label>
+        </div>
+
+        ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
+
+        <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
+        <textarea placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <span>其他檢查項目 / OTHER ITEMS</span>
+        <span style="font-size:12px;color:var(--muted);">已新增 ${report.customItems.length} 項</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+        現場若遇到 01～22 以外的額外檢查或異常，可在此自由新增項目、拍照標註，匯出 Word 時會自動接續編號（23、24…）排版。
+      </div>
+      <button class="btn-block btn-export" style="margin-top:0;" onclick="addCustomItem()">＋ 新增其他檢查項目</button>
+    </div>
+    ${itemsHtml}
+    ${report.customItems.length > 0 ? `<button class="btn-block btn-secondary" onclick="addCustomItem()">＋ 再新增一項</button>` : ''}
+  `;
+}
+
+function addCustomItem() {
+  if (!report.customItems) report.customItems = [];
+  report.customItems.push({
+    id: 'c_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+    title: '',
+    area: '',
+    result: '',
+    remarks: '',
+    photos: []
+  });
+  scheduleSave();
+  render();
+  showToast('已新增項目 #' + (CHECKLIST.length + report.customItems.length));
+}
+
+function deleteCustomItem(cid) {
+  if (!confirm('確定刪除此自訂項目與照片？')) return;
+  report.customItems = (report.customItems || []).filter(x => x.id !== cid);
+  scheduleSave();
+  render();
+  showToast('已刪除自訂項目');
+}
+
+function updateCustomField(cid, field, val) {
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (item) {
+    item[field] = val;
+    scheduleSave();
+  }
+}
+
+function setCustomResult(cid, val) {
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (item) {
+    item.result = (item.result === val) ? '' : val;
+    scheduleSave();
+    render();
+  }
+}
+
+async function handleCustomPhotos(e, cid) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (!item) return;
+  showToast('正在壓縮並儲存照片...');
+  for (const f of files) {
+    try {
+      const dataUrl = await compressImage(f);
+      item.photos.push(dataUrl);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  e.target.value = '';
+  await dbPut(report);
+  render();
+  showToast(`已加入 ${files.length} 張照片`);
+}
+
+function removeCustomPhoto(cid, pIdx) {
+  if (!confirm('確定刪除此照片？')) return;
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (item) {
+    item.photos.splice(pIdx, 1);
+    scheduleSave();
+    render();
+  }
+}
+
 function ratingButtons(key, val) {
   return [1,2,3,4,5].map(n => `
     <button class="rate-btn ${String(val)===String(n)?'active':''}" onclick="setRating('${key}',${n})">${n}</button>
@@ -678,7 +830,7 @@ function renderSummary(container) {
     <div class="card">
       <div class="section-title">訪船總結 / VISIT SUMMARY</div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-val">${s.completed}/22</div><div class="stat-lbl">Completed</div></div>
+        <div class="stat-box"><div class="stat-val">${s.completed}/${s.total}</div><div class="stat-lbl">Completed</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--pass)">${s.pass}</div><div class="stat-lbl">Pass</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--fail)">${s.fail}</div><div class="stat-lbl">Fail</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--na)">${s.na}</div><div class="stat-lbl">N/A</div></div>
@@ -746,20 +898,31 @@ function setRating(key, val) {
 }
 
 function autoFillFindings() {
-  const fails = CHECKLIST.filter(c => report.items[c.id]?.result === 'Fail');
-  if (!fails.length) {
+  const linesArr = [];
+  CHECKLIST.forEach(c => {
+    if (report.items[c.id]?.result === 'Fail') {
+      const rem = (report.items[c.id].remarks || '').trim();
+      linesArr.push(`[${c.id} ${c.titleZh}] ${rem || '待補充異常描述'}`);
+    }
+  });
+  (report.customItems || []).forEach((ci, idx) => {
+    if (ci.result === 'Fail') {
+      const num = CHECKLIST.length + idx + 1;
+      const title = (ci.title || '其他項目').trim();
+      const rem = (ci.remarks || '').trim();
+      linesArr.push(`[${num} ${title}] ${rem || '待補充異常描述'}`);
+    }
+  });
+  if (!linesArr.length) {
     showToast('目前沒有標記為 Fail 的項目');
     return;
   }
-  const lines = fails.map(c => {
-    const rem = (report.items[c.id].remarks || '').trim();
-    return `[${c.id} ${c.titleZh}] ${rem || '待補充異常描述'}`;
-  }).join('\n');
+  const lines = linesArr.join('\n');
   report.findings = report.findings ? report.findings + '\n' + lines : lines;
   report.followUp = report.followUp ? report.followUp + '\n' + lines : lines;
   scheduleSave();
   render();
-  showToast(`已帶入 ${fails.length} 項 Fail 紀錄`);
+  showToast(`已帶入 ${linesArr.length} 項 Fail 紀錄`);
 }
 
 async function switchReport(id) {
@@ -886,7 +1049,18 @@ let drawing = false;
 const annotCanvas = document.getElementById('annotCanvas');
 const annotCtx = annotCanvas.getContext('2d');
 
+function getPhotoArrayByTarget(itemId) {
+  if (String(itemId).startsWith('custom:')) {
+    const cid = itemId.slice(7);
+    const ci = (report.customItems || []).find(x => x.id === cid);
+    return ci ? ci.photos : null;
+  }
+  return report.items[itemId] ? report.items[itemId].photos : null;
+}
+
 function openAnnot(itemId, idx) {
+  const arr = getPhotoArrayByTarget(itemId);
+  if (!arr || !arr[idx]) return;
   annotTarget = { itemId, idx };
   const img = new Image();
   img.onload = () => {
@@ -896,7 +1070,7 @@ function openAnnot(itemId, idx) {
     annotCtx.drawImage(img, 0, 0);
     document.getElementById('annotModal').classList.add('open');
   };
-  img.src = report.items[itemId].photos[idx];
+  img.src = arr[idx];
 }
 
 function clearAnnot() {
@@ -910,8 +1084,11 @@ function closeAnnot() {
 
 function saveAnnot() {
   if (!annotTarget) return;
-  report.items[annotTarget.itemId].photos[annotTarget.idx] = annotCanvas.toDataURL('image/jpeg', 0.82);
-  scheduleSave();
+  const arr = getPhotoArrayByTarget(annotTarget.itemId);
+  if (arr) {
+    arr[annotTarget.idx] = annotCanvas.toDataURL('image/jpeg', 0.82);
+    scheduleSave();
+  }
   closeAnnot();
   render();
   showToast('已儲存紅線標註');
@@ -1156,7 +1333,7 @@ async function exportDocx() {
 
   body += wTable(
     `<w:tr>${wCell(wPara(wRun('訪船總結 / VISIT SUMMARY', { bold: true, color: 'FFFFFF', size: 21 })), { span: 4, fill: '0F2942', width: 9600 })}</w:tr>` +
-    `<w:tr>${wCell(wPara(wRun(`完成 Completed：${s.completed} / 22`, { bold: true })), { width: 3000 })}${wCell(wPara(wRun(`Pass：${s.pass}`, { bold: true, color: '16A34A' })), { width: 2200 })}${wCell(wPara(wRun(`Fail：${s.fail}`, { bold: true, color: 'DC2626' })), { width: 2200 })}${wCell(wPara(wRun(`N/A：${s.na}`, { bold: true, color: '475569' })), { width: 2200 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun(`完成 Completed：${s.completed} / ${s.total}`, { bold: true })), { width: 3000 })}${wCell(wPara(wRun(`Pass：${s.pass}`, { bold: true, color: '16A34A' })), { width: 2200 })}${wCell(wPara(wRun(`Fail：${s.fail}`, { bold: true, color: 'DC2626' })), { width: 2200 })}${wCell(wPara(wRun(`N/A：${s.na}`, { bold: true, color: '475569' })), { width: 2200 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun('需後續追蹤事項 / Follow-up：\n', { bold: true }) + wRun(report.followUp || '')), { span: 4, width: 9600 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun('觀察事項 / Findings：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 })}</w:tr>`
   );
@@ -1214,6 +1391,60 @@ async function exportDocx() {
       `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
     );
     body += wPara('', { before: 20, after: 60 });
+  }
+
+  // Custom / Other Items
+  const customs = report.customItems || [];
+  if (customs.length > 0) {
+    body += wPara(wRun('其他檢查項目 / OTHER ITEMS', { bold: true, size: 24, color: '0F2942' }), { before: 180, after: 80 });
+    for (let i = 0; i < customs.length; i++) {
+      const ci = customs[i];
+      const num = String(CHECKLIST.length + i + 1);
+      const chkP = ci.result === 'Pass' ? '☑' : '☐';
+      const chkF = ci.result === 'Fail' ? '☑' : '☐';
+      const chkN = ci.result === 'N/A'  ? '☑' : '☐';
+
+      let photoCellXml = wPara(wRun('照片 / PHOTO', { bold: true, size: 17, color: '475569' }));
+      for (const dataUrl of (ci.photos || [])) {
+        const dims = await getImageDimensions(dataUrl);
+        const maxWidthEmu = 2650000;
+        const cx = maxWidthEmu;
+        const cy = Math.round(maxWidthEmu * (dims.h / dims.w));
+        const rId = 'rIdImg' + imgCounter;
+        const fname = `media/image${imgCounter}.jpg`;
+        mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(dataUrl) });
+        rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+        photoCellXml += wDrawing(rId, cx, cy, imgCounter);
+        imgCounter++;
+      }
+
+      const remarkCellXml =
+        wPara(wRun('簡短結果／異常描述  REMARKS', { bold: true, size: 17, color: '475569' })) +
+        wPara(wRun(ci.remarks || ''));
+
+      let headerFill = 'E2E8F0';
+      let headerTextColor = '0F2942';
+      let resultCellFill = '';
+      let resultTextColor = '';
+      if (ci.result === 'Pass') {
+        headerFill = 'DCFCE7';
+        headerTextColor = '166534';
+        resultCellFill = 'F0FDF4';
+        resultTextColor = '16A34A';
+      } else if (ci.result === 'Fail') {
+        headerFill = 'FEE2E2';
+        headerTextColor = '991B1B';
+        resultCellFill = 'FEF2F2';
+        resultTextColor = 'DC2626';
+      }
+
+      body += wTable(
+        `<w:tr>${wCell(wPara(wRun(`${num}  ${ci.title || '其他項目 / Other Item'}`, { bold: true, color: headerTextColor, size: 20 })), { span: 2, fill: headerFill, width: 9600 })}</w:tr>` +
+        `<w:tr>${wCell(wPara(wRun(`區域 Area：${ci.area || '—'}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor })), { width: 4800, fill: resultCellFill })}</w:tr>` +
+        `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
+      );
+      body += wPara('', { before: 20, after: 60 });
+    }
   }
 
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1280,6 +1511,8 @@ document.getElementById('tabBar').addEventListener('click', (e) => {
     report = createEmptyReport();
     await dbPut(report);
     allReports = [report];
+  } else if (!report.customItems) {
+    report.customItems = [];
   }
   render();
   if ('serviceWorker' in navigator) {
