@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f2942">
+<title>訪船檢查表 Shipboard Visit</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<style>
+  :root {
+    --navy: #0f2942;
+    --navy-light: #1e3a5f;
+    --accent: #0284c7;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --pass: #16a34a;
+    --pass-bg: #dcfce7;
+    --fail: #dc2626;
+    --fail-bg: #fee2e2;
+    --na: #475569;
+    --na-bg: #e2e8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--navy);
+    color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badge {
+    font-size: 12px;
+    background: rgba(255,255,255,0.16);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn-sm {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+  }
+  .btn-sm.primary { background: #0ea5e9; }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 0 2px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.12);
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: #ffffff;
+    color: var(--navy);
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.08);
+    border: 1px solid #e2e8f0;
+  }
+  .card.status-Pass { border-left: 5px solid var(--pass); }
+  .card.status-Fail { border-left: 5px solid var(--fail); }
+  .card.status-NA { border-left: 5px solid var(--na); }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 4px 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  label.field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy-light);
+    margin: 10px 0 4px;
+  }
+  input[type="text"], input[type="date"], textarea, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+  .item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .item-num {
+    display: inline-block;
+    background: var(--navy);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-right: 6px;
+  }
+  .item-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .item-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .toggle-criteria {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .criteria-box {
+    margin-top: 8px;
+    padding: 10px;
+    background: #f8fafc;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+    display: none;
+  }
+  .criteria-box.open { display: block; }
+  .criteria-en { margin-top: 6px; font-size: 12px; color: #64748b; }
+  .result-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .res-btn {
+    padding: 11px 6px;
+    border-radius: 10px;
+    border: 2px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    text-align: center;
+  }
+  .res-btn.active-Pass { background: var(--pass-bg); border-color: var(--pass); color: var(--pass); }
+  .res-btn.active-Fail { background: var(--fail-bg); border-color: var(--fail); color: var(--fail); }
+  .res-btn.active-NA { background: var(--na-bg); border-color: var(--na); color: var(--na); }
+  .photo-actions {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .photo-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px dashed #94a3b8;
+    background: #f8fafc;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .photo-thumb {
+    position: relative;
+    aspect-ratio: 4/3;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #e2e8f0;
+    border: 1px solid #cbd5e1;
+  }
+  .photo-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+  }
+  .photo-del {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15,23,42,0.75);
+    color: #fff;
+    font-size: 14px;
+    line-height: 24px;
+    cursor: pointer;
+  }
+  .photo-edit-tag {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(15,23,42,0.72);
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .rating-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .rate-btn {
+    flex: 1;
+    padding: 10px 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    cursor: pointer;
+  }
+  .rate-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .stat-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .stat-val { font-size: 20px; font-weight: 800; }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .btn-block {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .btn-export { background: var(--navy); color: #fff; }
+  .btn-secondary { background: #e2e8f0; color: var(--navy); font-size: 14px; padding: 11px; }
+  .btn-danger { background: #fee2e2; color: var(--fail); font-size: 13px; padding: 8px 12px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .draft-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: #f8fafc;
+  }
+  .draft-item.current { border-color: var(--accent); background: #f0f9ff; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,23,42,0.92);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    display: none;
+  }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.92);
+    z-index: 150;
+    display: none;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  }
+  .modal.open { display: flex; }
+  .modal-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 4px;
+    color: #fff;
+  }
+  .modal-canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #annotCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: none;
+    border-radius: 8px;
+    background: #000;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="brand" id="headerTitle">訪船檢查表</div>
+    <div class="header-actions">
+      <span class="badge" id="progressBadge">0 / 22</span>
+      <button class="btn-sm primary" onclick="exportDocx()">匯出 Word</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabBar">
+    <button class="tab active" data-tab="info">基本資料</button>
+    <button class="tab" data-tab="bridge">駕駛台 (01-04)</button>
+    <button class="tab" data-tab="accommodation">住艙 (05)</button>
+    <button class="tab" data-tab="deck">甲板 (06-11)</button>
+    <button class="tab" data-tab="engine">機艙 (12-22)</button>
+    <button class="tab" data-tab="summary">總評與匯出</button>
+  </div>
+</header>
+
+<main id="appMain"></main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="annotModal">
+  <div class="modal-bar">
+    <button class="btn-sm" onclick="closeAnnot()">取消</button>
+    <span style="font-size:14px;font-weight:700;">手指直接畫紅線標註</span>
+    <div style="display:flex;gap:6px;">
+      <button class="btn-sm" onclick="clearAnnot()">清除</button>
+      <button class="btn-sm primary" onclick="saveAnnot()">儲存</button>
+    </div>
+  </div>
+  <div class="modal-canvas-wrap">
+    <canvas id="annotCanvas"></canvas>
+  </div>
+</div>
+
+<script>
+const CHECKLIST = [{"id": "01", "section": "bridge", "sectionLabel": "駕駛台 / BRIDGE", "titleZh": "ECDIS 操作與警報", "titleEn": "ECDIS Operation & Alarms", "area": "駕駛台 / Bridge", "testZh": "由船員實際展示海圖更新、定位紀錄、NO-GO AREA、parallel index 及 Chart 1；操作安全等深線、安全水深及偏航警報設定，並說明警報發生後的處置。要求船員解釋 ECDIS 故障程序。確認 ECDIS 斷電 35 秒不會關閉，且供電恢復後可於一分鐘內重新啟動並恢復至先前使用狀態（或設備有安裝 UPS）。", "testEn": "Have the crew demonstrate chart updating, position-fixing records, NO-GO areas, parallel indexing and use of Chart 1; demonstrate the safety contour, safety depth and cross-track alarm settings, and explain the actions to be taken when an alarm occurs. Ask the crew to explain the ECDIS failure procedure. Verify that a 35-second power interruption does not cause the ECDIS to shut down and that, after power is restored, the ECDIS restarts within one minute and returns to the previous operating condition (or is fitted with a UPS)."}, {"id": "02", "section": "bridge", "sectionLabel": "駕駛台 / BRIDGE", "titleZh": "緊急操舵與通訊", "titleEn": "Emergency Steering & Communication", "area": "駕駛台／舵機室 / Bridge / Steering Gear Room", "testZh": "示範駕駛台與舵機室通訊、操舵控制轉換及舵角回應；兩台舵機動力單元開啟時，左舵 35° 至右舵 30° 應於 28 秒內完成；僅於安全且獲船長同意時進行實測。確認磁羅經誤差，並詢問 OOW 羅經誤差計算方式。", "testEn": "Demonstrate bridge-to-steering-gear-room communication, steering control changeover and rudder response. With both steering gear power units operating, verify that the rudder moves from 35° port to 30° starboard within 28 seconds; conduct the live test only when safe and with the Master's approval. Verify the magnetic compass error and ask the OOW to explain or demonstrate the compass-error calculation."}, {"id": "03", "section": "bridge", "sectionLabel": "駕駛台 / BRIDGE", "titleZh": "GMDSS 備用電源", "titleEn": "GMDSS Reserve Power", "area": "駕駛台／GMDSS 操作站 / Bridge / GMDSS Station", "testZh": "示範正常電源與備用電源切換測試，確認相關 GMDSS 設備供電狀況。", "testEn": "Demonstrate changeover between the normal and reserve power supplies, or an approved simulated test, and verify power availability to the relevant GMDSS equipment."}, {"id": "04", "section": "bridge", "sectionLabel": "駕駛台 / BRIDGE", "titleZh": "火警偵測與固定滅火", "titleEn": "Fire Detection & Fixed Fire-Extinguishing System", "area": "駕駛台／消防站 / Bridge / Fire Station", "testZh": "示範火警偵測點測試及警報確認。測試警報前先廣播，挑選一個偵測器／警報點進行測試並於測試後復位；口頭說明或模擬固定滅火系統釋放程序，禁止實際釋放。", "testEn": "Demonstrate testing of one fire detector / alarm point and confirm alarm activation. Make an announcement before the test and reset the alarm afterward. Verbally explain or simulate the fixed fire-extinguishing system release procedure; actual release is prohibited."}, {"id": "05", "section": "accommodation", "sectionLabel": "住艙 / ACCOMMODATION", "titleZh": "病房及肉庫 CALL Point", "titleEn": "Hospital & Meat Locker Call Points", "area": "病房／肉庫 / Hospital / Meat Locker", "testZh": "實際啟動病房及肉庫的 CALL point，確認呼叫／警報訊號可正常發出並於指定位置收到，測試後確認可正常復位。", "testEn": "Activate the call points in the hospital and meat locker. Verify that the call / alarm signal is transmitted and received at the designated location, and confirm that the system can be reset normally after the test."}, {"id": "06", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "救生艇／救助艇", "titleEn": "Lifeboat / Rescue Boat", "area": "甲板 / Deck", "testZh": "示範安全啟動及短時間運轉救生艇／救助艇引擎，確認冷卻、換檔及異常警報，同時確認艇架狀態。若為救助艇，詢問船員脫鉤程序，並測試使用壓縮空氣瓶將救助艇搖出至救生筏上方。", "testEn": "Demonstrate safe starting and brief operation of the lifeboat / rescue boat engine; verify cooling, gear engagement and abnormal alarms, and check the davit condition. For the rescue boat, ask the crew to explain the release procedure and test swinging the boat out using the compressed-air bottle until it is positioned above the liferaft."}, {"id": "07", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "攜帶式氣體偵測器", "titleEn": "Portable Gas Detector", "area": "甲板辦公室 / Deck Office", "testZh": "由船員執行開機、自檢／歸零測試，辨識 O₂、LEL 等讀數與警報，並確認校正證書在一年有效期間內。", "testEn": "Have the crew power on the detector, perform the self-test / zeroing check, identify O₂ and LEL readings and alarms, and verify that the calibration certificate is within 12 months."}, {"id": "08", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "貨物起重機操作", "titleEn": "Cargo Crane Operation", "area": "甲板 / Deck", "testZh": "港口許可且作業安全時，示範空載起升、迴轉、變幅與停止功能，確認限位開關／警報；不進行負荷試驗。", "testEn": "If permitted by the port and safe to operate, demonstrate no-load hoisting, slewing, luffing and stopping functions, and verify limit switches / alarms. No load test is to be carried out."}, {"id": "09", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "通風裝置", "titleEn": "Ventilation Arrangements", "area": "甲板／機艙／煙囪 / Deck / Engine Room / Funnel", "testZh": "實際檢查貨艙自然通風百葉窗、壓艙水艙通風帽、機艙通風防火擋板及煙囪風門。確認各關閉裝置可順暢開啟／關閉，無明顯卡阻、鏽蝕或損壞；確認機艙通風防火擋板及煙囪風門可有效關閉，無明顯漏光，且遙控關閉裝置功能正常。", "testEn": "Inspect the cargo-hold natural-ventilation louvers, ballast-tank air vent heads, engine-room ventilation fire dampers and funnel flaps. Verify that the closing devices move freely and can be fully opened and closed, with no obvious jamming, corrosion or damage. Confirm that the engine-room fire dampers and funnel flaps close effectively without obvious light leakage and that the remote closing arrangements operate properly."}, {"id": "10", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "前後纜機、錨機與纜繩帶法", "titleEn": "Mooring Winches, Windlass & Mooring Line Arrangement", "area": "甲板 / Deck", "testZh": "檢查前、後纜機及錨機狀態；在安全且允許的情況下短時間操作，確認控制、煞車及離合器功能正常。現場確認纜繩帶法、導纜路徑及纜繩狀態是否適當。", "testEn": "Check the condition of the forward and aft mooring winches and anchor windlass. Where safe and permitted, carry out a brief operation and verify the controls, brakes and clutches. Check that the mooring line arrangement, leads and rope condition are appropriate for safe handling."}, {"id": "11", "section": "deck", "sectionLabel": "甲板 / DECK", "titleZh": "船首遙控排水系統", "titleEn": "Forward Dewatering System", "area": "船首樓／駕駛台 / Forecastle / Bridge", "testZh": "確認船首樓污水井清潔且無油污；手動閥操作正常，並依說明書維持規定的常開／常關位置；遙控閥可由駕駛台遠端操作；現場及駕駛台均張貼「防止排放造成污染」警示。", "testEn": "Verify that the forecastle bilge well is clean and free of oil. Confirm that manually operated valves are in good working order and maintained in their required normally open / normally closed positions in accordance with the instruction manual. Verify that the remote-operated valve can be operated from the bridge. Confirm that \"Prevent Pollution by Discharge\" notices are posted locally and on the bridge."}, {"id": "12", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "緊急發電機", "titleEn": "Emergency Generator", "area": "緊急發電機室 / Emergency Generator Room", "testZh": "請船員依船上程序示範緊急發電機啟動與運轉，觀察電壓、頻率及警報狀態。確認兩種啟動方式均可正常啟動發電機，同時測試速閉閥，並確認船上備有一顆啟動馬達備品。確認緊急發電機自動啟動功能及重要負載依核准順序恢復／投入之程序。若訪船期間不適合進行實際全船失電（blackout）測試，由船員示範或說明船上核准的測試方式及順序。", "testEn": "Have the crew demonstrate starting and running the emergency generator in accordance with shipboard procedures; observe voltage, frequency and alarm status. Verify that both starting methods are functional. Test the quick-closing valve and confirm that one spare starting motor is available. Confirm the emergency generator's automatic-start function and the approved sequence for restoring / connecting essential loads. If an actual blackout test is not appropriate during the visit, have the crew demonstrate or explain the ship's approved test method and sequence."}, {"id": "13", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "緊急消防泵", "titleEn": "Emergency Fire Pump", "area": "舵機室 / Steering Gear Room", "testZh": "操作緊急消防泵，確認出水、壓力及船首／船尾消防栓供水狀況；記錄實測壓力。", "testEn": "Operate the emergency fire pump and verify water discharge, pressure and water supply at the forward and aft fire hydrants. Record the measured pressure."}, {"id": "14", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "油水分離器 15 ppm 警報", "titleEn": "OWS 15 ppm Alarm", "area": "機艙 / Engine Room", "testZh": "依核准程序模擬 15 ppm 高濃度警報及自動停止／回流反應；不得為測試而違規排海。", "testEn": "Use the approved procedure to simulate a 15 ppm high-concentration alarm and verify the automatic stop / recirculation response. No overboard discharge is permitted for the purpose of testing."}, {"id": "15", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "主機", "titleEn": "Main Engine", "area": "機艙 / Engine Room", "testZh": "測試主機燃油洩漏警報及超速警報；外觀檢查有無明顯漏油、漏水；測試主機油霧濃度探測器的高濃度警報。", "testEn": "Test the main engine fuel-oil leakage alarm and overspeed alarm. Visually inspect for any obvious oil or water leakage. Test the high oil-mist concentration alarm of the main engine oil mist detector."}, {"id": "16", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "主發電柴油機", "titleEn": "Diesel Generator Engine", "area": "機艙 / Engine Room", "testZh": "測試燃油洩漏警報；如條件允許，測試發電柴油機滑油低壓警報及超速警報；外觀檢查有無明顯漏油、漏水。", "testEn": "Test the fuel-oil leakage alarm. If conditions permit, test the diesel generator engine low lubricating-oil pressure alarm and overspeed alarm. Visually inspect for any obvious oil or water leakage."}, {"id": "17", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "舵機", "titleEn": "Steering Gear", "area": "舵機間 / Steering Gear Room", "testZh": "外觀檢查有無液壓油洩漏；測試低油位、失電、缺相及過載警報。", "testEn": "Visually inspect for hydraulic-oil leakage. Test the low oil-level, power-failure, phase-failure and overload alarms."}, {"id": "18", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "配電盤", "titleEn": "Electrical Switchboard", "area": "機艙控制室 / Engine Control Room", "testZh": "檢查各類儀表及指示燈狀況；確認空氣斷路器未被限制脫扣或以膠帶固定；檢查 440 V／110 V 電力系統的絕緣狀況。", "testEn": "Check the condition of all meters and indicator lamps. Verify that no air circuit breaker is restrained from tripping or secured with tape. Check the insulation condition of the 440 V and 110 V electrical systems."}, {"id": "19", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "焚燒爐", "titleEn": "Incinerator", "area": "機艙 / Engine Room", "testZh": "確認所有警報功能正常，特別是熄火、爐膛高溫及煙氣高溫警報；檢查爐膛內部狀況；確認廢油櫃速閉閥功能正常。", "testEn": "Verify that all alarms function properly, especially the flame-failure, combustion-chamber high-temperature and flue-gas high-temperature alarms. Inspect the internal condition of the combustion chamber and verify that the waste-oil tank quick-closing valve operates properly."}, {"id": "20", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "鍋爐", "titleEn": "Boiler", "area": "機艙 / Engine Room", "testZh": "外觀檢查有無漏水及隔熱防護缺失；確認所有警報功能正常，特別是熄火及極低水位警報；查看爐水化驗及投藥紀錄。", "testEn": "Visually inspect for water leakage and missing thermal insulation. Verify that all alarms function properly, especially the flame-failure and low-low water-level alarms. Review the boiler-water test results and chemical-treatment records."}, {"id": "21", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "生活污水處理裝置", "titleEn": "Sewage Treatment Plant", "area": "機艙 / Engine Room", "testZh": "外觀檢查有無漏水及明顯異味；確認鼓風機及污水循環／回流狀況正常。若配備化學消毒裝置，確認藥品量及加藥狀態正常；若配備 UV 消毒裝置，確認其功能及保養／更換狀況符合製造商要求。確認系統無明顯堵塞、異常洩漏或其他影響正常操作的情況。", "testEn": "Visually inspect for water leakage and any obvious odour. Verify normal operation of the blower and sewage circulation / return flow. Where a chemical disinfection system is fitted, confirm that the chemical level and dosing condition are satisfactory; where a UV disinfection unit is fitted, confirm that its operation and maintenance / replacement status comply with the maker's requirements. Verify that there is no obvious blockage, abnormal leakage or other condition affecting normal operation."}, {"id": "22", "section": "engine", "sectionLabel": "機艙 / ENGINE ROOM", "titleZh": "速閉閥及機艙緊急遙控停止", "titleEn": "Quick-Closing Valves & Engine Room Remote Emergency Stops", "area": "機艙／遙控站 / Engine Room / Remote Closing Station", "testZh": "外觀檢查燃油櫃及滑油櫃出口速閉閥，確認未以鐵絲綁紮、木楔或其他方式固定而妨礙動作；確認遙控氣動管路及作動氣缸無明顯洩漏，並以實際操作或核准的模擬方式確認遙控關閉功能。另確認機艙通風風機、燃油輸送泵／增壓泵、淨油機及其他適用燃油泵之緊急遙控停止裝置功能正常；僅於安全且獲輪機長同意時實測。", "testEn": "Visually inspect the outlet quick-closing valves for the fuel-oil and lubricating-oil tanks. Verify that no valve is tied open with wire, blocked with a wooden wedge, or otherwise secured against closing. Check the remote pneumatic control lines and actuating cylinders for leakage, and confirm remote closure by live test or approved simulation. Also verify the remote emergency stops for engine-room ventilation fans, fuel-oil transfer / booster pumps, purifiers and other applicable fuel-oil pumps. Conduct live testing only when safe and with the Chief Engineer's approval."}];
+
+// ================= IndexedDB Storage =================
+const DB_NAME = 'ShipboardVisitDB';
+const STORE_NAME = 'reports';
+let db = null;
+let currentTab = 'info';
+let report = null;
+let allReports = [];
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_NAME)) {
+        d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbPut(obj) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(obj);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function createEmptyReport() {
+  const today = new Date().toISOString().slice(0, 10);
+  const items = {};
+  CHECKLIST.forEach(c => {
+    items[c.id] = { result: '', remarks: '', photos: [] };
+  });
+  return {
+    id: 'rep_' + Date.now(),
+    updatedAt: Date.now(),
+    vessel: '',
+    port: '',
+    date: today,
+    visitor: '',
+    ratings: {
+      condition: '',
+      housekeeping: '',
+      crewDeck: '',
+      crewEngine: '',
+      crewOverall: ''
+    },
+    overallComments: '',
+    followUp: '',
+    findings: '',
+    items
+  };
+}
+
+let saveTimer = null;
+function scheduleSave() {
+  report.updatedAt = Date.now();
+  updateHeader();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    await dbPut(report);
+    allReports = await dbGetAll();
+    allReports.sort((a, b) => b.updatedAt - a.updatedAt);
+  }, 180);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.display = 'none', 2200);
+}
+
+function getStats() {
+  let pass = 0, fail = 0, na = 0;
+  CHECKLIST.forEach(c => {
+    const r = report.items[c.id]?.result;
+    if (r === 'Pass') pass++;
+    else if (r === 'Fail') fail++;
+    else if (r === 'N/A') na++;
+  });
+  const completed = pass + fail + na;
+  const scores = [
+    report.ratings.condition,
+    report.ratings.housekeeping,
+    report.ratings.crewDeck,
+    report.ratings.crewEngine,
+    report.ratings.crewOverall
+  ].map(Number).filter(n => n > 0);
+  const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : '';
+  return { completed, pass, fail, na, avg };
+}
+
+function updateHeader() {
+  const s = getStats();
+  document.getElementById('headerTitle').textContent = report.vessel ? `🚢 ${report.vessel}` : '訪船檢查表';
+  document.getElementById('progressBadge').textContent = `${s.completed} / 22`;
+}
+
+// ================= UI Rendering =================
+function render() {
+  updateHeader();
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === currentTab);
+  });
+  const main = document.getElementById('appMain');
+  if (currentTab === 'info') renderInfo(main);
+  else if (currentTab === 'summary') renderSummary(main);
+  else renderChecklistSection(main, currentTab);
+}
+
+function escapeHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderInfo(container) {
+  let draftsHtml = allReports.map(r => {
+    const isCur = r.id === report.id;
+    const dName = r.vessel || '(未命名船舶)';
+    return `
+      <div class="draft-item ${isCur ? 'current' : ''}">
+        <div onclick="switchReport('${r.id}')" style="flex:1;cursor:pointer;">
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(dName)} ${isCur ? '✓ 使用中' : ''}</div>
+          <div style="font-size:12px;color:#64748b;">${escapeHtml(r.port || '未填港口')} · ${escapeHtml(r.date || '')}</div>
+        </div>
+        ${allReports.length > 1 ? `<button class="btn-danger" onclick="deleteReport('${r.id}')">刪除</button>` : ''}
+      </div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="section-title">基本資料 / BASIC INFORMATION</div>
+      <label class="field-label">船名 Vessel</label>
+      <input type="text" id="f_vessel" value="${escapeHtml(report.vessel)}" placeholder="例如：M/V PAIWAN CHAMPION" oninput="report.vessel=this.value;scheduleSave()">
+      <label class="field-label">地點 Port</label>
+      <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="例如：Kaohsiung / Tianjin" oninput="report.port=this.value;scheduleSave()">
+      <label class="field-label">日期 Date</label>
+      <input type="date" id="f_date" value="${escapeHtml(report.date)}" oninput="report.date=this.value;scheduleSave()">
+      <label class="field-label">訪船人 Visitor</label>
+      <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入訪船人姓名" oninput="report.visitor=this.value;scheduleSave()">
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>本機訪船紀錄 (${allReports.length})</span>
+        <button class="btn-sm primary" style="background:var(--navy);" onclick="newReport()">＋ 新增訪船</button>
+      </div>
+      ${draftsHtml}
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-block btn-secondary" style="margin:0;" onclick="backupJson()">匯出 JSON 備份</button>
+        <label class="btn-block btn-secondary" style="margin:0;text-align:center;">
+          匯入 JSON 備份
+          <input type="file" accept=".json" style="display:none;" onchange="importJson(event)">
+        </label>
+      </div>
+    </div>
+  `;
+}
+
+function renderChecklistSection(container, secKey) {
+  const items = CHECKLIST.filter(c => c.section === secKey);
+  container.innerHTML = items.map(c => {
+    const st = report.items[c.id] || { result: '', remarks: '', photos: [] };
+    const statusCls = st.result === 'Pass' ? 'status-Pass' : st.result === 'Fail' ? 'status-Fail' : st.result === 'N/A' ? 'status-NA' : '';
+    const photosHtml = (st.photos || []).map((p, idx) => `
+      <div class="photo-thumb">
+        <img src="${p}" onclick="openAnnot('${c.id}', ${idx})" alt="photo">
+        <button class="photo-del" onclick="removePhoto('${c.id}', ${idx})">×</button>
+        <span class="photo-edit-tag">點圖標註</span>
+      </div>
+    `).join('');
+
+    return `
+      <div class="card ${statusCls}" id="card_${c.id}">
+        <div class="item-head">
+          <div>
+            <div class="item-title"><span class="item-num">${c.id}</span>${c.titleZh}</div>
+            <div class="item-sub">${c.titleEn}</div>
+            <div class="item-sub">📍 ${c.area}</div>
+          </div>
+          <button class="toggle-criteria" onclick="toggleCriteria('${c.id}')">實測重點 ▾</button>
+        </div>
+
+        <div class="criteria-box" id="crit_${c.id}">
+          <div><strong>實測內容：</strong>${c.testZh}</div>
+          <div class="criteria-en"><strong>Test:</strong> ${c.testEn}</div>
+        </div>
+
+        <div class="result-group">
+          <button class="res-btn ${st.result==='Pass'?'active-Pass':''}" onclick="setResult('${c.id}','Pass')">✓ Pass</button>
+          <button class="res-btn ${st.result==='Fail'?'active-Fail':''}" onclick="setResult('${c.id}','Fail')">✕ Fail</button>
+          <button class="res-btn ${st.result==='N/A'?'active-NA':''}" onclick="setResult('${c.id}','N/A')">— N/A</button>
+        </div>
+
+        <div class="photo-actions">
+          <label class="photo-btn">
+            📷 現場拍照
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotos(event,'${c.id}')">
+          </label>
+          <label class="photo-btn">
+            🖼️ 相簿選取
+            <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotos(event,'${c.id}')">
+          </label>
+        </div>
+
+        ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
+
+        <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
+        <textarea placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
+      </div>
+    `;
+  }).join('');
+}
+
+function ratingButtons(key, val) {
+  return [1,2,3,4,5].map(n => `
+    <button class="rate-btn ${String(val)===String(n)?'active':''}" onclick="setRating('${key}',${n})">${n}</button>
+  `).join('');
+}
+
+function renderSummary(container) {
+  const s = getStats();
+  container.innerHTML = `
+    <div class="card">
+      <div class="section-title">訪船總結 / VISIT SUMMARY</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val">${s.completed}/22</div><div class="stat-lbl">Completed</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--pass)">${s.pass}</div><div class="stat-lbl">Pass</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--fail)">${s.fail}</div><div class="stat-lbl">Fail</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--na)">${s.na}</div><div class="stat-lbl">N/A</div></div>
+      </div>
+      <button class="btn-block btn-secondary" onclick="autoFillFindings()">⚡ 一鍵將所有 Fail 項目帶入觀察與追蹤</button>
+
+      <label class="field-label">需後續追蹤事項 / Follow-up</label>
+      <textarea oninput="report.followUp=this.value;scheduleSave()" placeholder="列出需後續追蹤與改善的項目...">${escapeHtml(report.followUp)}</textarea>
+
+      <label class="field-label">觀察事項 / Findings</label>
+      <textarea oninput="report.findings=this.value;scheduleSave()" placeholder="現場重要觀察事項...">${escapeHtml(report.findings)}</textarea>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>整體感受評分 / OVERALL IMPRESSION</span>
+        <span style="color:var(--accent);">平均：${s.avg || '—'} / 5</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">5 優良 | 4 良好 | 3 尚可 | 2 待改善 | 1 不佳</div>
+
+      <label class="field-label">船況 Vessel Condition</label>
+      <div class="rating-row">${ratingButtons('condition', report.ratings.condition)}</div>
+
+      <label class="field-label">環境整潔 Housekeeping & Cleanliness</label>
+      <div class="rating-row">${ratingButtons('housekeeping', report.ratings.housekeeping)}</div>
+
+      <label class="field-label">船員表現 - 甲板部門 Deck</label>
+      <div class="rating-row">${ratingButtons('crewDeck', report.ratings.crewDeck)}</div>
+
+      <label class="field-label">船員表現 - 機艙部門 Engine</label>
+      <div class="rating-row">${ratingButtons('crewEngine', report.ratings.crewEngine)}</div>
+
+      <label class="field-label">船員表現 - 船長／整體 Capt./Overall</label>
+      <div class="rating-row">${ratingButtons('crewOverall', report.ratings.crewOverall)}</div>
+
+      <label class="field-label">整體評語 / Overall Comments</label>
+      <textarea oninput="report.overallComments=this.value;scheduleSave()" placeholder="輸入整體訪船評語...">${escapeHtml(report.overallComments)}</textarea>
+    </div>
+
+    <div class="card">
+      <button class="btn-block btn-export" onclick="exportDocx()">📄 匯出 Word 訪船報告 (.docx)</button>
+      <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;">
+        100% 離線本機產生，含完整中英對照表格與壓縮照片，可直接用 Word 開啟微調。
+      </div>
+    </div>
+  `;
+}
+
+// ================= Actions =================
+function toggleCriteria(id) {
+  document.getElementById('crit_' + id).classList.toggle('open');
+}
+
+function setResult(id, val) {
+  const cur = report.items[id].result;
+  report.items[id].result = (cur === val) ? '' : val;
+  scheduleSave();
+  render();
+}
+
+function setRating(key, val) {
+  report.ratings[key] = (report.ratings[key] === val) ? '' : val;
+  scheduleSave();
+  render();
+}
+
+function autoFillFindings() {
+  const fails = CHECKLIST.filter(c => report.items[c.id]?.result === 'Fail');
+  if (!fails.length) {
+    showToast('目前沒有標記為 Fail 的項目');
+    return;
+  }
+  const lines = fails.map(c => {
+    const rem = (report.items[c.id].remarks || '').trim();
+    return `[${c.id} ${c.titleZh}] ${rem || '待補充異常描述'}`;
+  }).join('\n');
+  report.findings = report.findings ? report.findings + '\n' + lines : lines;
+  report.followUp = report.followUp ? report.followUp + '\n' + lines : lines;
+  scheduleSave();
+  render();
+  showToast(`已帶入 ${fails.length} 項 Fail 紀錄`);
+}
+
+async function switchReport(id) {
+  const found = allReports.find(r => r.id === id);
+  if (found) {
+    report = found;
+    localStorage.setItem('lastReportId', report.id);
+    render();
+    showToast('已切換紀錄');
+  }
+}
+
+async function newReport() {
+  const r = createEmptyReport();
+  await dbPut(r);
+  allReports = await dbGetAll();
+  allReports.sort((a, b) => b.updatedAt - a.updatedAt);
+  report = r;
+  localStorage.setItem('lastReportId', report.id);
+  render();
+  showToast('已建立新訪船紀錄');
+}
+
+async function deleteReport(id) {
+  if (!confirm('確定要刪除此份訪船紀錄與照片嗎？')) return;
+  await dbDelete(id);
+  allReports = await dbGetAll();
+  allReports.sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!allReports.length) {
+    report = createEmptyReport();
+    await dbPut(report);
+    allReports = [report];
+  } else if (report.id === id) {
+    report = allReports[0];
+  }
+  localStorage.setItem('lastReportId', report.id);
+  render();
+  showToast('已刪除紀錄');
+}
+
+function backupJson() {
+  const blob = new Blob([JSON.stringify(report)], { type: 'application/json' });
+  const name = `VisitBackup_${(report.vessel||'Ship').replace(/[^a-zA-Z0-9_-]/g,'_')}_${report.date||'date'}.json`;
+  triggerDownload(blob, name);
+}
+
+function importJson(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const obj = JSON.parse(reader.result);
+      if (!obj.items) throw new Error('格式不符');
+      obj.id = 'rep_' + Date.now();
+      obj.updatedAt = Date.now();
+      await dbPut(obj);
+      allReports = await dbGetAll();
+      allReports.sort((a, b) => b.updatedAt - a.updatedAt);
+      report = obj;
+      localStorage.setItem('lastReportId', report.id);
+      render();
+      showToast('備份匯入成功');
+    } catch (err) {
+      alert('匯入失敗：' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ================= Photo Compression & Annotation =================
+function compressImage(file, maxW = 1200, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotos(e, itemId) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  showToast('正在壓縮並儲存照片...');
+  for (const f of files) {
+    try {
+      const dataUrl = await compressImage(f);
+      report.items[itemId].photos.push(dataUrl);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  e.target.value = '';
+  await dbPut(report);
+  render();
+  showToast(`已加入 ${files.length} 張照片`);
+}
+
+function removePhoto(itemId, idx) {
+  if (!confirm('確定刪除此照片？')) return;
+  report.items[itemId].photos.splice(idx, 1);
+  scheduleSave();
+  render();
+}
+
+// Annotation Modal
+let annotTarget = null;
+let annotBaseImg = null;
+let drawing = false;
+const annotCanvas = document.getElementById('annotCanvas');
+const annotCtx = annotCanvas.getContext('2d');
+
+function openAnnot(itemId, idx) {
+  annotTarget = { itemId, idx };
+  const img = new Image();
+  img.onload = () => {
+    annotBaseImg = img;
+    annotCanvas.width = img.width;
+    annotCanvas.height = img.height;
+    annotCtx.drawImage(img, 0, 0);
+    document.getElementById('annotModal').classList.add('open');
+  };
+  img.src = report.items[itemId].photos[idx];
+}
+
+function clearAnnot() {
+  if (annotBaseImg) annotCtx.drawImage(annotBaseImg, 0, 0);
+}
+
+function closeAnnot() {
+  document.getElementById('annotModal').classList.remove('open');
+  annotTarget = null;
+}
+
+function saveAnnot() {
+  if (!annotTarget) return;
+  report.items[annotTarget.itemId].photos[annotTarget.idx] = annotCanvas.toDataURL('image/jpeg', 0.82);
+  scheduleSave();
+  closeAnnot();
+  render();
+  showToast('已儲存紅線標註');
+}
+
+function getCanvasPos(e) {
+  const rect = annotCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (annotCanvas.width / rect.width),
+    y: (e.clientY - rect.top) * (annotCanvas.height / rect.height)
+  };
+}
+
+annotCanvas.addEventListener('pointerdown', (e) => {
+  drawing = true;
+  const p = getCanvasPos(e);
+  annotCtx.strokeStyle = '#ef4444';
+  annotCtx.lineWidth = Math.max(5, annotCanvas.width * 0.008);
+  annotCtx.lineCap = 'round';
+  annotCtx.lineJoin = 'round';
+  annotCtx.beginPath();
+  annotCtx.moveTo(p.x, p.y);
+});
+annotCanvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = getCanvasPos(e);
+  annotCtx.lineTo(p.x, p.y);
+  annotCtx.stroke();
+});
+window.addEventListener('pointerup', () => { drawing = false; });
+
+// ================= Pure-JS Offline DOCX Generator =================
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZip(files) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const size = data.length;
+
+    const lh = new ArrayBuffer(30 + nameBytes.length);
+    const lv = new DataView(lh);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    new Uint8Array(lh, 30).set(nameBytes);
+
+    localParts.push(new Uint8Array(lh), data);
+
+    const ch = new ArrayBuffer(46 + nameBytes.length);
+    const cv = new DataView(ch);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    new Uint8Array(ch, 46).set(nameBytes);
+    centralParts.push(new Uint8Array(ch));
+
+    offset += 30 + nameBytes.length + size;
+  }
+
+  const centralSize = centralParts.reduce((s, a) => s + a.length, 0);
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
+}
+
+function xmlEsc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+
+function dataUrlToBytes(dataUrl) {
+  const b64 = dataUrl.split(',')[1];
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function getImageDimensions(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.width, h: img.height });
+    img.onerror = () => resolve({ w: 800, h: 600 });
+    img.src = dataUrl;
+  });
+}
+
+function wRun(text, opts = {}) {
+  const sz = opts.size ? `<w:sz w:val="${opts.size}"/><w:szCs w:val="${opts.size}"/>` : '<w:sz w:val="19"/><w:szCs w:val="19"/>';
+  const b = opts.bold ? '<w:b/>' : '';
+  const color = opts.color ? `<w:color w:val="${opts.color}"/>` : '';
+  const lines = String(text || '').split('\n');
+  const content = lines.map((l, i) => (i > 0 ? '<w:br/>' : '') + `<w:t xml:space="preserve">${xmlEsc(l)}</w:t>`).join('');
+  return `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Microsoft JhengHei"/>${b}${color}${sz}</w:rPr>${content}</w:r>`;
+}
+
+function wPara(runsXml, opts = {}) {
+  const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : '';
+  const sp = `<w:spacing w:before="${opts.before||40}" w:after="${opts.after||40}" w:line="240" w:lineRule="auto"/>`;
+  const shd = opts.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${opts.fill}"/>` : '';
+  return `<w:p><w:pPr>${sp}${align}${shd}</w:pPr>${runsXml}</w:p>`;
+}
+
+function wCell(innerXml, opts = {}) {
+  const w = opts.width ? `<w:tcW w:w="${opts.width}" w:type="dxa"/>` : '';
+  const span = opts.span ? `<w:gridSpan w:val="${opts.span}"/>` : '';
+  const fill = opts.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${opts.fill}"/>` : '';
+  const mar = `<w:tcMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar>`;
+  return `<w:tc><w:tcPr>${w}${span}${fill}${mar}</w:tcPr>${innerXml}</w:tc>`;
+}
+
+function wTable(rowsXml) {
+  const borders = `<w:tblBorders>
+    <w:top w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    <w:left w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    <w:bottom w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    <w:right w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    <w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>
+    <w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>
+  </w:tblBorders>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/>${borders}</w:tblPr>${rowsXml}</w:tbl>`;
+}
+
+function wDrawing(rId, cx, cy, docPrId) {
+  return `<w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:drawing>
+    <wp:inline distT="0" distB="0" distL="0" distR="0"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+      <wp:extent cx="${cx}" cy="${cy}"/>
+      <wp:docPr id="${docPrId}" name="Photo_${docPrId}"/>
+      <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:nvPicPr><pic:cNvPr id="${docPrId}" name="Photo_${docPrId}.jpg"/><pic:cNvPicPr/></pic:nvPicPr>
+            <pic:blipFill>
+              <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+              <a:stretch><a:fillRect/></a:stretch>
+            </pic:blipFill>
+            <pic:spPr>
+              <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+              <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+            </pic:spPr>
+          </pic:pic>
+        </a:graphicData>
+      </a:graphic>
+    </wp:inline>
+  </w:drawing></w:r></w:p>`;
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+async function exportDocx() {
+  showToast('正在產生 Word 報告...');
+  const s = getStats();
+  const mediaFiles = [];
+  const rels = [];
+  let imgCounter = 1;
+
+  let body = '';
+  body += wPara(wRun('船舶訪船檢查表   SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 28, color: '0F2942' }), { align: 'center', after: 140 });
+
+  body += wTable(
+    `<w:tr>${wCell(wPara(wRun('船名 Vessel: ', { bold: true }) + wRun(report.vessel || '________________')), { width: 4800 })}${wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('日期 Date: ', { bold: true }) + wRun(report.date || '________________')), { width: 4800 })}${wCell(wPara(wRun('訪船人 Visitor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 })}</w:tr>`
+  );
+  body += wPara('', { before: 40, after: 40 });
+
+  body += wTable(
+    `<w:tr>${wCell(wPara(wRun('整體感受評分 / OVERALL IMPRESSION RATING', { bold: true, color: 'FFFFFF', size: 21 })), { span: 3, fill: '0F2942', width: 9600 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('評分標準 Rating Scale：5 Excellent 優良 | 4 Good 良好 | 3 Satisfactory 尚可 | 2 Needs Improvement 待改善 | 1 Poor 不佳', { size: 17 })), { span: 3, fill: 'F1F5F9', width: 9600 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('評估面向 Assessment Aspect', { bold: true })), { width: 2200, fill: 'E2E8F0' })}${wCell(wPara(wRun('評估重點 Assessment Focus', { bold: true })), { width: 5200, fill: 'E2E8F0' })}${wCell(wPara(wRun('評分 Score', { bold: true })), { width: 2200, fill: 'E2E8F0' })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('船況\nVessel Condition', { bold: true })), { width: 2200 })}${wCell(wPara(wRun('整體維護與設備可靠性，以及是否存在明顯洩漏、鏽蝕、臨時修補或影響安全／操作的缺陷。\nOverall maintenance and equipment reliability, including any obvious leakage, corrosion, temporary repairs, or defects affecting safety / operation.', { size: 17 })), { width: 5200 })}${wCell(wPara(wRun(`${report.ratings.condition || '___'} / 5`, { bold: true })), { width: 2200 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('環境整潔\nHousekeeping & Cleanliness', { bold: true })), { width: 2200 })}${wCell(wPara(wRun('駕駛台、甲板、機艙、住艙及工作區域的整潔與整理狀況；通道是否暢通、物品是否妥善存放，垃圾、油污及其他髒污是否受到適當控制。\nOverall housekeeping and cleanliness of the bridge, deck, engine room, accommodation and work areas; whether access routes are clear, items are properly stowed, and garbage, oil contamination and other dirt are properly controlled.', { size: 17 })), { width: 5200 })}${wCell(wPara(wRun(`${report.ratings.housekeeping || '___'} / 5`, { bold: true })), { width: 2200 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('船員表現與應對能力\nCrew Performance & Response Capability', { bold: true })), { width: 2200 })}${wCell(wPara(wRun('設備及程序熟悉度、回答問題的清楚程度、異常／緊急情況的應對能力，以及部門間的協調與配合。\nFamiliarity with equipment and procedures, clarity of responses, ability to respond to abnormal or emergency situations, and coordination between departments.', { size: 17 })), { width: 5200 })}${wCell(wPara(wRun(`甲板部門 Deck：${report.ratings.crewDeck || '___'} / 5\n機艙部門 Engine：${report.ratings.crewEngine || '___'} / 5\n船長/整體 Capt./Overall：${report.ratings.crewOverall || '___'} / 5`, { size: 18 })), { width: 2200 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('整體平均分 / Overall Average Score', { bold: true })), { span: 2, width: 7400, fill: 'F8FAFC' })}${wCell(wPara(wRun(`${s.avg || '___'} / 5`, { bold: true, color: '0F2942' })), { width: 2200, fill: 'F8FAFC' })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('整體評語 / Overall Comments：\n', { bold: true }) + wRun(report.overallComments || '')), { span: 3, width: 9600 })}</w:tr>`
+  );
+  body += wPara('', { before: 40, after: 40 });
+
+  body += wTable(
+    `<w:tr>${wCell(wPara(wRun('訪船總結 / VISIT SUMMARY', { bold: true, color: 'FFFFFF', size: 21 })), { span: 4, fill: '0F2942', width: 9600 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun(`完成 Completed：${s.completed} / 22`, { bold: true })), { width: 3000 })}${wCell(wPara(wRun(`Pass：${s.pass}`, { bold: true, color: '16A34A' })), { width: 2200 })}${wCell(wPara(wRun(`Fail：${s.fail}`, { bold: true, color: 'DC2626' })), { width: 2200 })}${wCell(wPara(wRun(`N/A：${s.na}`, { bold: true, color: '475569' })), { width: 2200 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('需後續追蹤事項 / Follow-up：\n', { bold: true }) + wRun(report.followUp || '')), { span: 4, width: 9600 })}</w:tr>` +
+    `<w:tr>${wCell(wPara(wRun('觀察事項 / Findings：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 })}</w:tr>`
+  );
+
+  let lastSec = '';
+  for (const c of CHECKLIST) {
+    if (c.section !== lastSec) {
+      lastSec = c.section;
+      body += wPara(wRun(c.sectionLabel, { bold: true, size: 24, color: '0F2942' }), { before: 180, after: 80 });
+    }
+    const st = report.items[c.id] || { result: '', remarks: '', photos: [] };
+    const chkP = st.result === 'Pass' ? '☑' : '☐';
+    const chkF = st.result === 'Fail' ? '☑' : '☐';
+    const chkN = st.result === 'N/A'  ? '☑' : '☐';
+
+    let photoCellXml = wPara(wRun('照片 / PHOTO', { bold: true, size: 17, color: '475569' }));
+    for (const dataUrl of (st.photos || [])) {
+      const dims = await getImageDimensions(dataUrl);
+      const maxWidthEmu = 2650000;
+      const cx = maxWidthEmu;
+      const cy = Math.round(maxWidthEmu * (dims.h / dims.w));
+      const rId = 'rIdImg' + imgCounter;
+      const fname = `media/image${imgCounter}.jpg`;
+      mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(dataUrl) });
+      rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+      photoCellXml += wDrawing(rId, cx, cy, imgCounter);
+      imgCounter++;
+    }
+
+    const remarkCellXml =
+      wPara(wRun('簡短結果／異常描述  REMARKS', { bold: true, size: 17, color: '475569' })) +
+      wPara(wRun(st.remarks || ''));
+
+    body += wTable(
+      `<w:tr>${wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: '0F2942', size: 20 })), { span: 2, fill: 'E2E8F0', width: 9600 })}</w:tr>` +
+      `<w:tr>${wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18 })), { width: 4800 })}</w:tr>` +
+      `<w:tr>${wCell(wPara(wRun('實測內容  ', { bold: true, size: 17 }) + wRun(c.testZh, { size: 17 })) + wPara(wRun('Test  ', { bold: true, size: 16, color: '475569' }) + wRun(c.testEn, { size: 16, color: '475569' })), { span: 2, width: 9600 })}</w:tr>` +
+      `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
+    );
+    body += wPara('', { before: 20, after: 60 });
+  }
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${body}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="900" w:right="1150" w:bottom="900" w:left="1150" w:header="708" w:footer="708" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${rels.join('\n  ')}
+</Relationships>`;
+
+  const zipFiles = [
+    { name: '[Content_Types].xml', data: contentTypesXml },
+    { name: '_rels/.rels', data: rootRelsXml },
+    { name: 'word/_rels/document.xml.rels', data: docRelsXml },
+    { name: 'word/document.xml', data: documentXml },
+    ...mediaFiles
+  ];
+
+  const blob = buildZip(zipFiles);
+  const safeVessel = (report.vessel || 'Vessel').trim().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_');
+  const filename = `Shipboard_Visit_${safeVessel}_${report.date || 'Report'}.docx`;
+  triggerDownload(blob, filename);
+  showToast('Word 報告已匯出！');
+}
+
+// ================= Init =================
+document.getElementById('tabBar').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  currentTab = btn.dataset.tab;
+  render();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+});
+
+(async function init() {
+  db = await openDB();
+  allReports = await dbGetAll();
+  allReports.sort((a, b) => b.updatedAt - a.updatedAt);
+  const lastId = localStorage.getItem('lastReportId');
+  report = allReports.find(r => r.id === lastId) || allReports[0];
+  if (!report) {
+    report = createEmptyReport();
+    await dbPut(report);
+    allReports = [report];
+  }
+  render();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
