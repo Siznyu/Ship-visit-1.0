@@ -484,7 +484,6 @@
     <div class="brand" id="headerTitle">訪船檢查表</div>
     <div class="header-actions">
       <span class="badge" id="progressBadge">0 / 22</span>
-      <button class="btn-sm primary" onclick="exportDocx()">匯出 Word</button>
     </div>
   </div>
   <div class="tabs" id="tabBar">
@@ -659,7 +658,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.style.display = 'none', 2200);
+  t._timer = setTimeout(() => t.style.display = 'none', 3000);
 }
 
 function getStats() {
@@ -1992,7 +1991,8 @@ async function exportDocx() {
   }
 
   triggerDownload(blob, filename);
-  showToast('Word 報告已匯出！');
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  showToast(isAndroid ? 'Word 報告已下載至手機「下載」資料夾！' : 'Word 報告已匯出！');
 }
 
 // ================= Init =================
