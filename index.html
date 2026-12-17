@@ -386,6 +386,66 @@
     border-radius: 8px;
     background: #000;
   }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 6px;
+  }
+  .chip {
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .chip:active { background: #e2e8f0; }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy-light);
+  }
+  .sig-box {
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    background: #f8fafc;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .sig-canvas {
+    width: 100%;
+    height: 130px;
+    display: block;
+    touch-action: none;
+    background: #ffffff;
+  }
+  .sig-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: #f1f5f9;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .storage-hint {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
 </style>
 </head>
 <body>
@@ -400,10 +460,10 @@
   </div>
   <div class="tabs" id="tabBar">
     <button class="tab active" data-tab="info">基本資料</button>
-    <button class="tab" data-tab="bridge">駕駛台 (01-04)</button>
-    <button class="tab" data-tab="accommodation">住艙 (05)</button>
-    <button class="tab" data-tab="deck">甲板 (06-11)</button>
-    <button class="tab" data-tab="engine">機艙 (12-22)</button>
+    <button class="tab" data-tab="bridge" id="tab_bridge">駕駛台 (0/4)</button>
+    <button class="tab" data-tab="accommodation" id="tab_accommodation">住艙 (0/1)</button>
+    <button class="tab" data-tab="deck" id="tab_deck">甲板 (0/6)</button>
+    <button class="tab" data-tab="engine" id="tab_engine">機艙 (0/11)</button>
     <button class="tab" data-tab="summary">總評與匯出</button>
   </div>
 </header>
@@ -482,6 +542,7 @@ function dbDelete(id) {
 
 function createEmptyReport() {
   const today = new Date().toISOString().slice(0, 10);
+  const lastVisitor = localStorage.getItem('lastVisitor') || '';
   const items = {};
   CHECKLIST.forEach(c => {
     items[c.id] = { result: '', remarks: '', photos: [] };
@@ -490,9 +551,12 @@ function createEmptyReport() {
     id: 'rep_' + Date.now(),
     updatedAt: Date.now(),
     vessel: '',
+    imo: '',
     port: '',
     date: today,
-    visitor: '',
+    visitor: lastVisitor,
+    master: '',
+    chiefEng: '',
     ratings: {
       condition: '',
       housekeeping: '',
@@ -503,6 +567,8 @@ function createEmptyReport() {
     overallComments: '',
     followUp: '',
     findings: '',
+    sigVisitor: '',
+    sigMaster: '',
     items,
     customItems: []
   };
@@ -559,6 +625,22 @@ function updateHeader() {
   const s = getStats();
   document.getElementById('headerTitle').textContent = report.vessel ? `🚢 ${report.vessel}` : '訪船檢查表';
   document.getElementById('progressBadge').textContent = `${s.completed} / ${s.total}`;
+  const secMeta = [
+    { key: 'bridge', label: '駕駛台' },
+    { key: 'accommodation', label: '住艙' },
+    { key: 'deck', label: '甲板' },
+    { key: 'engine', label: '機艙' }
+  ];
+  secMeta.forEach(m => {
+    const std = CHECKLIST.filter(c => c.section === m.key);
+    const cus = (report.customItems || []).filter(ci => ci.section === m.key);
+    let done = 0;
+    std.forEach(c => { if (report.items[c.id]?.result) done++; });
+    cus.forEach(ci => { if (ci.result) done++; });
+    const tot = std.length + cus.length;
+    const btn = document.getElementById('tab_' + m.key);
+    if (btn) btn.textContent = `${m.label} (${done}/${tot})`;
+  });
 }
 
 // ================= UI Rendering =================
@@ -591,23 +673,47 @@ function renderInfo(container) {
       </div>`;
   }).join('');
 
+  const wmEnabled = localStorage.getItem('photoWatermark') !== '0';
+  let totalBytes = 0;
+  let totalPhotos = 0;
+  allReports.forEach(r => {
+    try { totalBytes += JSON.stringify(r).length; } catch(e) {}
+    Object.values(r.items || {}).forEach(it => { totalPhotos += (it.photos || []).length; });
+    (r.customItems || []).forEach(ci => { totalPhotos += (ci.photos || []).length; });
+  });
+  const mbStr = (totalBytes / (1024 * 1024)).toFixed(1);
+
   container.innerHTML = `
     <div class="card">
       <div class="section-title">基本資料 / BASIC INFORMATION</div>
       <label class="field-label">船名 Vessel</label>
       <input type="text" id="f_vessel" value="${escapeHtml(report.vessel)}" placeholder="例如：M/V PAIWAN CHAMPION" oninput="report.vessel=this.value;scheduleSave()">
+      <label class="field-label">IMO 編號 IMO No.（選填）</label>
+      <input type="text" id="f_imo" value="${escapeHtml(report.imo)}" placeholder="例如：9876543" oninput="report.imo=this.value;scheduleSave()">
       <label class="field-label">地點 Port</label>
       <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="例如：Kaohsiung / Tianjin" oninput="report.port=this.value;scheduleSave()">
       <label class="field-label">日期 Date</label>
       <input type="date" id="f_date" value="${escapeHtml(report.date)}" oninput="report.date=this.value;scheduleSave()">
-      <label class="field-label">訪船人 Visitor</label>
-      <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入訪船人姓名" oninput="report.visitor=this.value;scheduleSave()">
+      <label class="field-label">訪船人 Visitor（自動記住上次姓名）</label>
+      <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入訪船人姓名" oninput="report.visitor=this.value;localStorage.setItem('lastVisitor',this.value);scheduleSave()">
+      <label class="field-label">船長 Master（選填）</label>
+      <input type="text" id="f_master" value="${escapeHtml(report.master)}" placeholder="輸入船長姓名" oninput="report.master=this.value;scheduleSave()">
+      <label class="field-label">輪機長 Chief Engineer（選填）</label>
+      <input type="text" id="f_ce" value="${escapeHtml(report.chiefEng)}" placeholder="輸入輪機長姓名" oninput="report.chiefEng=this.value;scheduleSave()">
+      <div class="toggle-row">
+        <span>📷 拍照自動加印日期時間浮水印</span>
+        <input type="checkbox" ${wmEnabled ? 'checked' : ''} style="width:20px;height:20px;" onchange="localStorage.setItem('photoWatermark', this.checked ? '1' : '0'); showToast(this.checked ? '已開啟照片時間浮水印' : '已關閉照片時間浮水印');">
+      </div>
     </div>
 
     <div class="card">
       <div class="section-title">
         <span>本機訪船紀錄 (${allReports.length})</span>
         <button class="btn-sm primary" style="background:var(--navy);" onclick="newReport()">＋ 新增訪船</button>
+      </div>
+      <div class="storage-hint">
+        <span>📦 已儲存照片：${totalPhotos} 張</span>
+        <span>本機空間約 ${mbStr} MB</span>
       </div>
       ${draftsHtml}
       <div style="display:flex;gap:8px;margin-top:10px;">
@@ -670,7 +776,13 @@ function renderChecklistSection(container, secKey) {
         ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
 
         <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
-        <textarea placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
+        <div class="quick-chips">
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','測試正常')">＋測試正常</button>
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','外觀良好無洩漏')">＋外觀良好無洩漏</button>
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','已復位正常')">＋已復位正常</button>
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','已現場要求船員改善')">＋已要求改善</button>
+        </div>
+        <textarea id="rem_${c.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
       </div>
     `;
   }).join('');
@@ -725,7 +837,12 @@ function renderChecklistSection(container, secKey) {
         ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
 
         <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
-        <textarea placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
+        <div class="quick-chips">
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','測試正常')">＋測試正常</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','外觀良好無洩漏')">＋外觀良好無洩漏</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','已現場要求船員改善')">＋已要求改善</button>
+        </div>
+        <textarea id="crem_${ci.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
       </div>
     `;
   }).join('');
@@ -868,15 +985,114 @@ function renderSummary(container) {
     </div>
 
     <div class="card">
+      <div class="section-title">電子簽名 / SIGNATURES（選填，將嵌入報告文末）</div>
+      <label class="field-label">訪船人簽名 Visitor Signature</label>
+      <div class="sig-box">
+        <canvas id="sigCanvasVisitor" class="sig-canvas" width="600" height="180"></canvas>
+        <div class="sig-bar">
+          <span>在上方白色區域手寫簽名</span>
+          <button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSig('sigVisitor','sigCanvasVisitor')">清除</button>
+        </div>
+      </div>
+
+      <label class="field-label" style="margin-top:12px;">船長簽名 Master Signature</label>
+      <div class="sig-box">
+        <canvas id="sigCanvasMaster" class="sig-canvas" width="600" height="180"></canvas>
+        <div class="sig-bar">
+          <span>在上方白色區域手寫簽名</span>
+          <button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSig('sigMaster','sigCanvasMaster')">清除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <button class="btn-block btn-export" onclick="exportDocx()">📄 匯出 Word 訪船報告 (.docx)</button>
       <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;">
-        100% 離線本機產生，含完整中英對照表格與壓縮照片，可直接用 Word 開啟微調。
+        100% 離線本機產生，含公司抬頭、頁碼、防拆頁排版、多圖並排與簽名欄。
       </div>
     </div>
   `;
+  initSigPad('sigVisitor', 'sigCanvasVisitor');
+  initSigPad('sigMaster', 'sigCanvasMaster');
+}
+
+function initSigPad(fieldKey, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (report[fieldKey]) {
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = report[fieldKey];
+  }
+  let isDown = false;
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    isDown = true;
+    const p = getPos(e);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  });
+  const endDraw = () => {
+    if (!isDown) return;
+    isDown = false;
+    report[fieldKey] = canvas.toDataURL('image/jpeg', 0.85);
+    scheduleSave();
+  };
+  canvas.addEventListener('pointerup', endDraw);
+  canvas.addEventListener('pointerleave', endDraw);
+}
+
+function clearSig(fieldKey, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  report[fieldKey] = '';
+  scheduleSave();
 }
 
 // ================= Actions =================
+function appendQuickRemark(id, phrase) {
+  const cur = (report.items[id].remarks || '').trim();
+  const next = cur ? cur + '；' + phrase : phrase;
+  report.items[id].remarks = next;
+  const el = document.getElementById('rem_' + id);
+  if (el) el.value = next;
+  scheduleSave();
+}
+
+function appendCustomQuickRemark(cid, phrase) {
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (!item) return;
+  const cur = (item.remarks || '').trim();
+  const next = cur ? cur + '；' + phrase : phrase;
+  item.remarks = next;
+  const el = document.getElementById('crem_' + cid);
+  if (el) el.value = next;
+  scheduleSave();
+}
+
 function toggleCriteria(id) {
   document.getElementById('crit_' + id).classList.toggle('open');
 }
@@ -1005,6 +1221,20 @@ function compressImage(file, maxW = 1200, quality = 0.78) {
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
+        if (localStorage.getItem('photoWatermark') !== '0') {
+          const now = new Date();
+          const pad = n => String(n).padStart(2, '0');
+          const stamp = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+          const fontSize = Math.max(18, Math.round(w * 0.026));
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          const tw = ctx.measureText(stamp).width;
+          const padX = Math.round(fontSize * 0.5);
+          const padY = Math.round(fontSize * 0.35);
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.fillRect(w - tw - padX * 2 - 10, h - fontSize - padY * 2 - 10, tw + padX * 2, fontSize + padY * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(stamp, w - tw - padX - 10, h - padY - 10);
+        }
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = reject;
@@ -1238,9 +1468,39 @@ function wRun(text, opts = {}) {
 
 function wPara(runsXml, opts = {}) {
   const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : '';
+  const keepNext = opts.keepNext ? '<w:keepNext/>' : '';
   const sp = `<w:spacing w:before="${opts.before||40}" w:after="${opts.after||40}" w:line="240" w:lineRule="auto"/>`;
   const shd = opts.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${opts.fill}"/>` : '';
-  return `<w:p><w:pPr>${sp}${align}${shd}</w:pPr>${runsXml}</w:p>`;
+  return `<w:p><w:pPr>${keepNext}${sp}${align}${shd}</w:pPr>${runsXml}</w:p>`;
+}
+
+function wTr(cellsXml) {
+  return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cellsXml}</w:tr>`;
+}
+
+function wDrawingRun(rId, cx, cy, docPrId) {
+  return `<w:r><w:drawing>
+    <wp:inline distT="0" distB="0" distL="0" distR="0"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+      <wp:extent cx="${cx}" cy="${cy}"/>
+      <wp:docPr id="${docPrId}" name="Photo_${docPrId}"/>
+      <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:nvPicPr><pic:cNvPr id="${docPrId}" name="Photo_${docPrId}.jpg"/><pic:cNvPicPr/></pic:nvPicPr>
+            <pic:blipFill>
+              <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+              <a:stretch><a:fillRect/></a:stretch>
+            </pic:blipFill>
+            <pic:spPr>
+              <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+              <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+            </pic:spPr>
+          </pic:pic>
+        </a:graphicData>
+      </a:graphic>
+    </wp:inline>
+  </w:drawing></w:r>`;
 }
 
 function wCell(innerXml, opts = {}) {
@@ -1335,8 +1595,10 @@ async function exportDocx() {
   body += wPara('', { before: 20, after: 60 });
 
   body += wTable(
-    `<w:tr>${wCell(wPara(wRun('船名 Vessel: ', { bold: true }) + wRun(report.vessel || '________________')), { width: 4800 })}${wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 })}</w:tr>` +
-    `<w:tr>${wCell(wPara(wRun('日期 Date: ', { bold: true }) + wRun(report.date || '________________')), { width: 4800 })}${wCell(wPara(wRun('訪船人 Visitor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 })}</w:tr>`
+    wTr(wCell(wPara(wRun('船名 Vessel: ', { bold: true }) + wRun(report.vessel || '________________')), { width: 4800 }) + wCell(wPara(wRun('IMO No.: ', { bold: true }) + wRun(report.imo || '________________')), { width: 4800 })) +
+    wTr(wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 }) + wCell(wPara(wRun('日期 Date: ', { bold: true }) + wRun(report.date || '________________')), { width: 4800 })) +
+    wTr(wCell(wPara(wRun('訪船人 Visitor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 }) + wCell(wPara(wRun('船長 Master: ', { bold: true }) + wRun(report.master || '________________')), { width: 4800 })) +
+    wTr(wCell(wPara(wRun('輪機長 C/E: ', { bold: true }) + wRun(report.chiefEng || '________________')), { span: 2, width: 9600 }))
   );
   body += wPara('', { before: 40, after: 40 });
 
@@ -1366,25 +1628,46 @@ async function exportDocx() {
     { key: 'engine', label: '機艙 / ENGINE ROOM' }
   ];
 
+  async function buildPhotoCellXml(photos) {
+    let xml = wPara(wRun('照片 / PHOTO', { bold: true, size: 17, color: '475569' }));
+    const list = photos || [];
+    if (list.length === 1) {
+      const dims = await getImageDimensions(list[0]);
+      const cx = 2650000;
+      const cy = Math.round(cx * (dims.h / dims.w));
+      const rId = 'rIdImg' + imgCounter;
+      const fname = `media/image${imgCounter}.jpg`;
+      mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(list[0]) });
+      rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+      xml += wDrawing(rId, cx, cy, imgCounter);
+      imgCounter++;
+    } else if (list.length > 1) {
+      for (let i = 0; i < list.length; i += 2) {
+        let rowRuns = '';
+        for (let j = i; j < Math.min(i + 2, list.length); j++) {
+          const dims = await getImageDimensions(list[j]);
+          const cx = 1280000;
+          const cy = Math.round(cx * (dims.h / dims.w));
+          const rId = 'rIdImg' + imgCounter;
+          const fname = `media/image${imgCounter}.jpg`;
+          mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(list[j]) });
+          rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+          if (j > i) rowRuns += wRun(' ');
+          rowRuns += wDrawingRun(rId, cx, cy, imgCounter);
+          imgCounter++;
+        }
+        xml += wPara(rowRuns, { before: 40, after: 40 });
+      }
+    }
+    return xml;
+  }
+
   async function appendCustomItemTable(ci, badgeLabel) {
     const chkP = ci.result === 'Pass' ? '☑' : '☐';
     const chkF = ci.result === 'Fail' ? '☑' : '☐';
     const chkN = ci.result === 'N/A'  ? '☑' : '☐';
 
-    let photoCellXml = wPara(wRun('照片 / PHOTO', { bold: true, size: 17, color: '475569' }));
-    for (const dataUrl of (ci.photos || [])) {
-      const dims = await getImageDimensions(dataUrl);
-      const maxWidthEmu = 2650000;
-      const cx = maxWidthEmu;
-      const cy = Math.round(maxWidthEmu * (dims.h / dims.w));
-      const rId = 'rIdImg' + imgCounter;
-      const fname = `media/image${imgCounter}.jpg`;
-      mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(dataUrl) });
-      rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
-      photoCellXml += wDrawing(rId, cx, cy, imgCounter);
-      imgCounter++;
-    }
-
+    const photoCellXml = await buildPhotoCellXml(ci.photos);
     const remarkCellXml =
       wPara(wRun('簡短結果／異常描述  REMARKS', { bold: true, size: 17, color: '475569' })) +
       wPara(wRun(ci.remarks || ''));
@@ -1406,9 +1689,9 @@ async function exportDocx() {
     }
 
     body += wTable(
-      `<w:tr>${wCell(wPara(wRun(`${badgeLabel}  ${ci.title || '額外項目 / Additional Item'}`, { bold: true, color: headerTextColor, size: 20 })), { span: 2, fill: headerFill, width: 9600 })}</w:tr>` +
-      `<w:tr>${wCell(wPara(wRun(`區域 Area：${ci.area || '—'}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor })), { width: 4800, fill: resultCellFill })}</w:tr>` +
-      `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
+      wTr(wCell(wPara(wRun(`${badgeLabel}  ${ci.title || '額外項目 / Additional Item'}`, { bold: true, color: headerTextColor, size: 20 }), { keepNext: true }), { span: 2, fill: headerFill, width: 9600 })) +
+      wTr(wCell(wPara(wRun(`區域 Area：${ci.area || '—'}`, { size: 18 }), { keepNext: true }), { width: 4800 }) + wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor }), { keepNext: true }), { width: 4800, fill: resultCellFill })) +
+      wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 }))
     );
     body += wPara('', { before: 20, after: 60 });
   }
@@ -1422,20 +1705,7 @@ async function exportDocx() {
       const chkF = st.result === 'Fail' ? '☑' : '☐';
       const chkN = st.result === 'N/A'  ? '☑' : '☐';
 
-      let photoCellXml = wPara(wRun('照片 / PHOTO', { bold: true, size: 17, color: '475569' }));
-      for (const dataUrl of (st.photos || [])) {
-        const dims = await getImageDimensions(dataUrl);
-        const maxWidthEmu = 2650000;
-        const cx = maxWidthEmu;
-        const cy = Math.round(maxWidthEmu * (dims.h / dims.w));
-        const rId = 'rIdImg' + imgCounter;
-        const fname = `media/image${imgCounter}.jpg`;
-        mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(dataUrl) });
-        rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
-        photoCellXml += wDrawing(rId, cx, cy, imgCounter);
-        imgCounter++;
-      }
-
+      const photoCellXml = await buildPhotoCellXml(st.photos);
       const remarkCellXml =
         wPara(wRun('簡短結果／異常描述  REMARKS', { bold: true, size: 17, color: '475569' })) +
         wPara(wRun(st.remarks || ''));
@@ -1457,10 +1727,10 @@ async function exportDocx() {
       }
 
       body += wTable(
-        `<w:tr>${wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: headerTextColor, size: 20 })), { span: 2, fill: headerFill, width: 9600 })}</w:tr>` +
-        `<w:tr>${wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 })), { width: 4800 })}${wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor })), { width: 4800, fill: resultCellFill })}</w:tr>` +
-        `<w:tr>${wCell(wPara(wRun('實測內容  ', { bold: true, size: 17 }) + wRun(c.testZh, { size: 17 })) + wPara(wRun('Test  ', { bold: true, size: 16, color: '475569' }) + wRun(c.testEn, { size: 16, color: '475569' })), { span: 2, width: 9600 })}</w:tr>` +
-        `<w:tr>${wCell(photoCellXml, { width: 4800 })}${wCell(remarkCellXml, { width: 4800 })}</w:tr>`
+        wTr(wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: headerTextColor, size: 20 }), { keepNext: true }), { span: 2, fill: headerFill, width: 9600 })) +
+        wTr(wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 }), { keepNext: true }), { width: 4800 }) + wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor }), { keepNext: true }), { width: 4800, fill: resultCellFill })) +
+        wTr(wCell(wPara(wRun('實測內容  ', { bold: true, size: 17 }) + wRun(c.testZh, { size: 17 }), { keepNext: true }) + wPara(wRun('Test  ', { bold: true, size: 16, color: '475569' }) + wRun(c.testEn, { size: 16, color: '475569' }), { keepNext: true }), { span: 2, width: 9600 })) +
+        wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 }))
       );
       body += wPara('', { before: 20, after: 60 });
     }
@@ -1480,14 +1750,63 @@ async function exportDocx() {
     }
   }
 
+  // Signature Block at the end of report
+  let sigVisXml = wPara(wRun('訪船人簽名 / Visitor Signature：', { bold: true, size: 18 }));
+  if (report.sigVisitor) {
+    const rId = 'rIdImg' + imgCounter;
+    const fname = `media/image${imgCounter}.jpg`;
+    mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(report.sigVisitor) });
+    rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+    sigVisXml += wDrawing(rId, 2200000, 660000, imgCounter);
+    imgCounter++;
+  } else {
+    sigVisXml += wPara(wRun('\n\n'), { before: 80, after: 80 });
+  }
+  sigVisXml += wPara(wRun(`姓名 Name：${report.visitor || '________________'}    日期 Date：${report.date || '__________'}`, { size: 17, color: '475569' }));
+
+  let sigMasXml = wPara(wRun('船長簽名 / Master Signature：', { bold: true, size: 18 }));
+  if (report.sigMaster) {
+    const rId = 'rIdImg' + imgCounter;
+    const fname = `media/image${imgCounter}.jpg`;
+    mediaFiles.push({ name: 'word/' + fname, data: dataUrlToBytes(report.sigMaster) });
+    rels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${fname}"/>`);
+    sigMasXml += wDrawing(rId, 2200000, 660000, imgCounter);
+    imgCounter++;
+  } else {
+    sigMasXml += wPara(wRun('\n\n'), { before: 80, after: 80 });
+  }
+  sigMasXml += wPara(wRun(`姓名 Name：${report.master || '________________'}    日期 Date：${report.date || '__________'}`, { size: 17, color: '475569' }));
+
+  body += wPara('', { before: 120, after: 40 });
+  body += wTable(wTr(wCell(sigVisXml, { width: 4800 }) + wCell(sigMasXml, { width: 4800 })));
+
+  // Footer with Vessel Name, Date, and Page Number
+  rels.push(`<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`);
+  const footerLeft = `${report.vessel || 'Shipboard Visit'}  |  ${report.date || ''}  |  Page `;
+  const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p>
+    <w:pPr><w:jc w:val="right"/></w:pPr>
+    ${wRun(footerLeft, { size: 16, color: '64748B' })}
+    <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+    <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    ${wRun(' / ', { size: 16, color: '64748B' })}
+    <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
+    <w:r><w:fldChar w:fldCharType="end"/></w:r>
+  </w:p>
+</w:ftr>`;
+
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
   xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <w:body>
     ${body}
     <w:sectPr>
+      <w:footerReference w:type="default" r:id="rIdFooter1"/>
       <w:pgSz w:w="11906" w:h="16838"/>
-      <w:pgMar w:top="900" w:right="1150" w:bottom="900" w:left="1150" w:header="708" w:footer="708" w:gutter="0"/>
+      <w:pgMar w:top="900" w:right="1150" w:bottom="900" w:left="1150" w:header="708" w:footer="500" w:gutter="0"/>
     </w:sectPr>
   </w:body>
 </w:document>`;
@@ -1498,6 +1817,7 @@ async function exportDocx() {
   <Default Extension="xml" ContentType="application/xml"/>
   <Default Extension="jpg" ContentType="image/jpeg"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 </Types>`;
 
   const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1515,6 +1835,7 @@ async function exportDocx() {
     { name: '_rels/.rels', data: rootRelsXml },
     { name: 'word/_rels/document.xml.rels', data: docRelsXml },
     { name: 'word/document.xml', data: documentXml },
+    { name: 'word/footer1.xml', data: footerXml },
     ...mediaFiles
   ];
 
