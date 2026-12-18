@@ -908,7 +908,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.13</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.14</div>
   `;
 }
 
@@ -965,9 +965,8 @@ function renderChecklistSection(container, secKey) {
         <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
         <div class="quick-chips">
           <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','測試正常')">＋測試正常</button>
-          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','外觀良好無洩漏')">＋外觀良好無洩漏</button>
-          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','已復位正常')">＋已復位正常</button>
-          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','已現場要求船員改善')">＋已要求改善</button>
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','現場改正後正常')">＋現場改正後正常</button>
+          <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','要求改善')">＋要求改善</button>
         </div>
         <textarea id="rem_${c.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
       </div>
@@ -1026,8 +1025,8 @@ function renderChecklistSection(container, secKey) {
         <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
         <div class="quick-chips">
           <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','測試正常')">＋測試正常</button>
-          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','外觀良好無洩漏')">＋外觀良好無洩漏</button>
-          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','已現場要求船員改善')">＋已要求改善</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','現場改正後正常')">＋現場改正後正常</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','要求改善')">＋要求改善</button>
         </div>
         <textarea id="crem_${ci.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
       </div>
