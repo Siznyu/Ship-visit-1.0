@@ -475,6 +475,23 @@
   .ac-item:last-child { border-bottom: none; }
   .ac-item:active { background: #e0f2fe; }
   .ac-date { font-size: 12px; color: var(--muted); }
+  .criteria-zh-box {
+    margin-top: 8px;
+    padding: 9px 11px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+  }
+  .version-footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 14px 0 4px;
+  }
 </style>
 </head>
 <body>
@@ -794,6 +811,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
+    <div class="version-footer">訪船檢查表 PWA · 版本 v1.10</div>
   `;
 }
 
@@ -818,12 +836,14 @@ function renderChecklistSection(container, secKey) {
             <div class="item-sub">${c.titleEn}</div>
             <div class="item-sub">📍 ${c.area}</div>
           </div>
-          <button class="toggle-criteria" onclick="toggleCriteria('${c.id}')">實測重點 ▾</button>
+          <button class="toggle-criteria" onclick="toggleCriteria('${c.id}')">英文對照 ▾</button>
         </div>
 
+        <div class="criteria-zh-box">
+          <strong>實測重點：</strong>${c.testZh}
+        </div>
         <div class="criteria-box" id="crit_${c.id}">
-          <div><strong>實測內容：</strong>${c.testZh}</div>
-          <div class="criteria-en"><strong>Test:</strong> ${c.testEn}</div>
+          <div class="criteria-en" style="margin-top:0;"><strong>Test:</strong> ${c.testEn}</div>
         </div>
 
         <div class="result-group">
@@ -1852,7 +1872,6 @@ async function exportDocx() {
       body += wTable(
         wTr(wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: headerTextColor, size: 20 }), { keepNext: true }), { span: 2, fill: headerFill, width: 9600 })) +
         wTr(wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 }), { keepNext: true }), { width: 4800 }) + wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor }), { keepNext: true }), { width: 4800, fill: resultCellFill })) +
-        wTr(wCell(wPara(wRun('實測內容  ', { bold: true, size: 17 }) + wRun(c.testZh, { size: 17 }), { keepNext: true }) + wPara(wRun('Test  ', { bold: true, size: 16, color: '475569' }) + wRun(c.testEn, { size: 16, color: '475569' }), { keepNext: true }), { span: 2, width: 9600 })) +
         wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 }))
       );
       body += wPara('', { before: 20, after: 60 });
