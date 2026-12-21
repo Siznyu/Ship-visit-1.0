@@ -1183,7 +1183,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.25</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.26</div>
   `;
 }
 
@@ -1213,6 +1213,63 @@ function findCustomPresetInfo(secKey, val) {
     if (hit) return { item: hit, area: g.area };
   }
   return null;
+}
+
+function getFlatPresetItems(secKey) {
+  const groups = WMC08_PRESETS[secKey] || [];
+  const out = [];
+  groups.forEach(g => {
+    (g.items || []).forEach(it => {
+      out.push({ v: it.v, zh: it.zh || '', group: g.group || '' });
+    });
+  });
+  return out;
+}
+
+function onCustomTitleInput(cid, secKey, val) {
+  updateCustomField(cid, 'title', val);
+  const listEl = document.getElementById('cac_' + cid);
+  if (!listEl) return;
+  const items = getFlatPresetItems(secKey);
+  if (!items.length) {
+    listEl.classList.remove('open');
+    return;
+  }
+  const q = (val || '').trim().toLowerCase();
+  const matches = q
+    ? items.filter(it => it.v.toLowerCase().includes(q) || (it.zh && it.zh.toLowerCase().includes(q))).slice(0, 12)
+    : items.slice(0, 10);
+  if (!matches.length) {
+    listEl.classList.remove('open');
+    return;
+  }
+  listEl.innerHTML = matches.map(it => {
+    const safeV = escapeHtml(it.v).replace(/'/g, "\\'");
+    return `
+      <div class="ac-item" onmousedown="selectCustomAc('${cid}','${secKey}','${safeV}')">
+        <strong>${escapeHtml(it.v)}</strong>
+        <span class="ac-date">${escapeHtml(it.zh || '')}</span>
+      </div>`;
+  }).join('');
+  listEl.classList.add('open');
+}
+
+function closeCustomAc(cid) {
+  const listEl = document.getElementById('cac_' + cid);
+  if (listEl) listEl.classList.remove('open');
+}
+
+function selectCustomAc(cid, secKey, val) {
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (!item) return;
+  item.title = val;
+  const titleEl = document.getElementById('ctitle_' + cid);
+  if (titleEl) titleEl.value = val;
+  const selEl = document.getElementById('csel_' + cid);
+  if (selEl) selEl.value = val;
+  closeCustomAc(cid);
+  scheduleSave();
+  showToast('已帶入項目：' + val);
 }
 
 function selectCustomPreset(cid, secKey, val) {
@@ -1317,7 +1374,10 @@ function renderChecklistSection(container, secKey) {
         <select id="csel_${ci.id}" class="custom-preset-select" onchange="selectCustomPreset('${ci.id}','${secKey}',this.value)">
           ${buildCustomPresetOptions(secKey, ci.title)}
         </select>` : ''}
-        <input type="text" id="ctitle_${ci.id}" style="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? 'margin-top:6px;' : ''}" value="${escapeHtml(ci.title)}" placeholder="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? '選取上方項目或自行輸入...' : '輸入其他檢查項目名稱...'}" oninput="updateCustomField('${ci.id}','title',this.value)">
+        <div class="ac-wrap" style="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? 'margin-top:6px;' : ''}">
+          <input type="text" id="ctitle_${ci.id}" autocomplete="off" value="${escapeHtml(ci.title)}" placeholder="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? '選取上方項目，或輸入中英文關鍵字搜尋...' : '輸入其他檢查項目名稱...'}" oninput="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onfocus="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onblur="setTimeout(() => closeCustomAc('${ci.id}'), 220)">
+          <div class="ac-list" id="cac_${ci.id}"></div>
+        </div>
 
         <label class="field-label">細部位置 Area（選填）</label>
         <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="需要補充細部位置再填寫（例如：右舷、No.3 貨艙）" oninput="updateCustomField('${ci.id}','area',this.value)">
