@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shipboard-visit-v29';
+const CACHE_NAME = 'shipboard-visit-v30';
 const ASSETS = [
   './',
   './index.html',
