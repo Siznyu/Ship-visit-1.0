@@ -1183,7 +1183,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.28</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.29</div>
   `;
 }
 
@@ -1592,7 +1592,8 @@ function renderSummary(container) {
     </div>
 
     <div class="card">
-      <button class="btn-block btn-export" onclick="exportDocx()">📄 匯出 Word 訪船報告 (.docx)</button>
+      <button class="btn-block btn-export" onclick="exportDocx('full')">📄 匯出完整 Word 訪船報告 (.docx)</button>
+      <button class="btn-block" style="background:var(--fail);color:#fff;margin-top:8px;" onclick="exportDocx('failOnly')">⚠️ 僅匯出 Fail 缺失項目報告 (.docx)</button>
       <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;">
         100% 離線本機產生，含公司抬頭、頁碼、防拆頁排版、多圖並排與簽名欄。
       </div>
@@ -2283,8 +2284,17 @@ function triggerDownload(blob, filename) {
   }, 1000);
 }
 
-async function exportDocx() {
-  showToast('正在產生 Word 報告...');
+async function exportDocx(mode = 'full') {
+  const isFailOnly = (mode === 'failOnly');
+  if (isFailOnly) {
+    const stdFails = CHECKLIST.filter(c => report.items[c.id]?.result === 'Fail').length;
+    const cusFails = (report.customItems || []).filter(ci => ci.result === 'Fail').length;
+    if (stdFails + cusFails === 0) {
+      showToast('目前沒有標記為 Fail 的項目');
+      return;
+    }
+  }
+  showToast(isFailOnly ? '正在產生 Fail 缺失報告...' : '正在產生完整 Word 報告...');
   const s = getStats();
   const mediaFiles = [];
   const rels = [];
@@ -2311,8 +2321,8 @@ async function exportDocx() {
     `<w:tr>` +
       `<w:tc><w:tcPr><w:tcW w:w="1600" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${logoDrawingXml}</w:tc>` +
       `<w:tc><w:tcPr><w:tcW w:w="8000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>` +
-        wPara(wRun('船舶訪船檢查表', { bold: true, size: 30, color: '0F2942' }), { before: 0, after: 20 }) +
-        wPara(wRun('SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 22, color: '334155' }), { before: 0, after: 0 }) +
+        wPara(wRun(isFailOnly ? '船舶訪船缺失報告（僅 Fail 項目）' : '船舶訪船檢查表', { bold: true, size: 30, color: isFailOnly ? '991B1B' : '0F2942' }), { before: 0, after: 20 }) +
+        wPara(wRun(isFailOnly ? 'SHIPBOARD VISIT – DEFICIENCY REPORT (FAIL ITEMS ONLY)' : 'SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 22, color: '334155' }), { before: 0, after: 0 }) +
       `</w:tc>` +
     `</w:tr></w:tbl>`;
   body += wPara('', { before: 20, after: 60 });
@@ -2423,8 +2433,10 @@ async function exportDocx() {
   }
 
   for (const sec of SECTIONS) {
+    const stdItems = CHECKLIST.filter(c => c.section === sec.key && (!isFailOnly || report.items[c.id]?.result === 'Fail'));
+    const secCustoms = (report.customItems || []).filter(ci => ci.section === sec.key && (!isFailOnly || ci.result === 'Fail'));
+    if (stdItems.length === 0 && secCustoms.length === 0) continue;
     body += wPara(wRun(sec.label, { bold: true, size: 24, color: '0F2942' }), { before: 180, after: 80 });
-    const stdItems = CHECKLIST.filter(c => c.section === sec.key);
     for (const c of stdItems) {
       const st = report.items[c.id] || { result: '', remarks: '', photos: [] };
       const chkP = st.result === 'Pass' ? '☑' : '☐';
@@ -2461,14 +2473,14 @@ async function exportDocx() {
       body += wPara('', { before: 20, after: 60 });
     }
 
-    const secCustoms = (report.customItems || []).filter(ci => ci.section === sec.key);
+
     for (let i = 0; i < secCustoms.length; i++) {
       await appendCustomItemTable(secCustoms[i], `加項 ${i + 1}`);
     }
   }
 
   // Other / uncategorized custom items
-  const legacyCustoms = (report.customItems || []).filter(ci => !ci.section || ci.section === 'other');
+  const legacyCustoms = (report.customItems || []).filter(ci => (!ci.section || ci.section === 'other') && (!isFailOnly || ci.result === 'Fail'));
   if (legacyCustoms.length > 0) {
     body += wPara(wRun('其他檢查項目 / OTHER ITEMS', { bold: true, size: 24, color: '0F2942' }), { before: 180, after: 80 });
     for (let i = 0; i < legacyCustoms.length; i++) {
@@ -2568,7 +2580,7 @@ async function exportDocx() {
 
   const blob = buildZip(zipFiles);
   const safeVessel = (report.vessel || 'Vessel').trim().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_');
-  const filename = `Shipboard_Visit_${safeVessel}_${getExportDateTag(report) || 'Report'}.docx`;
+  const filename = `Shipboard_Visit_${safeVessel}_${getExportDateTag(report) || 'Report'}${isFailOnly ? '_FAIL_ONLY' : ''}.docx`;
 
   // Prefer native Share Sheet on mobile (fixes iOS PWA black preview screen)
   const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
