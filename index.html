@@ -1151,7 +1151,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.20</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.21</div>
   `;
 }
 
@@ -1161,7 +1161,7 @@ const WMC08_PRESETS = {"bridge": [{"group": "駕駛台 / BRIDGE", "area": "駕�
 function buildCustomPresetOptions(secKey, currentTitle) {
   const groups = WMC08_PRESETS[secKey] || [];
   const cur = (currentTitle || '').trim();
-  let html = '<option value="">-- 快速選取 WMC-08 項目 --</option>';
+  let html = '<option value="">-- 快速選取 --</option>';
   groups.forEach(g => {
     html += `<optgroup label="${escapeHtml(g.group)}">`;
     g.items.forEach(it => {
