@@ -136,7 +136,7 @@
     color: var(--navy-light);
     margin: 10px 0 4px;
   }
-  input[type="text"], input[type="date"], textarea, select {
+  input[type="text"], input[type="date"], input[type="datetime-local"], textarea, select {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -145,6 +145,12 @@
     font-family: inherit;
     background: #fff;
     color: var(--text);
+  }
+  input[type="date"], input[type="datetime-local"] {
+    display: block;
+    min-height: 44px;
+    max-width: 100%;
+    min-width: 0;
   }
   textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
   .item-head {
@@ -502,7 +508,7 @@
   body.font-lg .res-btn { font-size: 16px; padding: 13px 6px; }
   body.font-lg .chip { font-size: 14px; padding: 6px 11px; }
   body.font-lg .tab { font-size: 15px; padding: 7px 14px; }
-  body.font-lg input[type="text"], body.font-lg input[type="date"], body.font-lg textarea, body.font-lg select { font-size: 17px; }
+  body.font-lg input[type="text"], body.font-lg input[type="date"], body.font-lg input[type="datetime-local"], body.font-lg textarea, body.font-lg select { font-size: 17px; }
 
   body.font-xl .section-title { font-size: 20px; }
   body.font-xl label.field-label { font-size: 17px; }
@@ -512,7 +518,7 @@
   body.font-xl .res-btn { font-size: 18px; padding: 14px 6px; }
   body.font-xl .chip { font-size: 15px; padding: 7px 12px; }
   body.font-xl .tab { font-size: 16px; padding: 8px 15px; }
-  body.font-xl input[type="text"], body.font-xl input[type="date"], body.font-xl textarea, body.font-xl select { font-size: 19px; }
+  body.font-xl input[type="text"], body.font-xl input[type="date"], body.font-xl input[type="datetime-local"], body.font-xl textarea, body.font-xl select { font-size: 19px; }
 
   .font-size-group {
     display: grid;
@@ -568,6 +574,48 @@
     background: #ffffff;
     box-shadow: 0 4px 20px rgba(0,0,0,0.4);
   }
+  .dt-box {
+    margin-top: 10px;
+    padding: 10px 11px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+  .dt-box-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .dt-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 4px;
+  }
+  .dt-duration {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #0369a1;
+    background: #e0f2fe;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .dt-duration.warn {
+    color: #b91c1c;
+    background: #fee2e2;
+  }
+  .dt-duration.muted {
+    color: var(--muted);
+    background: #f1f5f9;
+    font-weight: 500;
+  }
+  body.font-lg .dt-box-title { font-size: 15px; }
+  body.font-lg .dt-duration { font-size: 14px; }
+  body.font-xl .dt-box-title { font-size: 17px; }
+  body.font-xl .dt-duration { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -714,8 +762,111 @@ function dbDelete(id) {
   });
 }
 
+// ================= Visit Date/Time Helpers =================
+function getLocalDatetimeValue(d = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function parseLocalDatetime(str) {
+  if (!str || typeof str !== 'string') return null;
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+}
+
+function formatDateTimeDisplay(str) {
+  if (!str) return '';
+  return str.replace('T', ' ').slice(0, 16);
+}
+
+function formatDurationText(startStr, endStr) {
+  const ds = parseLocalDatetime(startStr);
+  const de = parseLocalDatetime(endStr);
+  if (!ds || !de) return { valid: false, empty: true, text: '' };
+  const diffMin = Math.round((de.getTime() - ds.getTime()) / 60000);
+  if (diffMin < 0) return { valid: false, empty: false, text: '⚠️ 結束時間早於開始時間，請確認日期與時間' };
+  if (diffMin === 0) return { valid: true, empty: false, zero: true, text: '共 0 分鐘' };
+  const days = Math.floor(diffMin / 1440);
+  const hrs = Math.floor((diffMin % 1440) / 60);
+  const mins = diffMin % 60;
+  const parts = [];
+  if (days > 0) parts.push(`${days} 天`);
+  if (hrs > 0) parts.push(`${hrs} 小時`);
+  if (mins > 0) parts.push(`${mins} 分`);
+  return { valid: true, empty: false, text: parts.join(' ') };
+}
+
+function getVisitStartDateOnly(r) {
+  return (r && r.visitStart ? r.visitStart.slice(0, 10) : '') || (r && r.date ? r.date.slice(0, 10) : '');
+}
+
+function getVisitSignDate(r) {
+  return (r && r.visitEnd ? r.visitEnd.slice(0, 10) : '') || (r && r.visitStart ? r.visitStart.slice(0, 10) : '') || (r && r.date ? r.date.slice(0, 10) : '');
+}
+
+function getExportDateTag(r) {
+  const sDate = r && r.visitStart ? r.visitStart.slice(0, 10) : '';
+  const eDate = r && r.visitEnd ? r.visitEnd.slice(0, 10) : '';
+  if (sDate && eDate && sDate !== eDate) return `${sDate}_to_${eDate}`;
+  return sDate || eDate || (r && r.date ? r.date.slice(0, 10) : '');
+}
+
+function formatVisitRangeCompact(r) {
+  const s = r && r.visitStart ? formatDateTimeDisplay(r.visitStart) : '';
+  const e = r && r.visitEnd ? formatDateTimeDisplay(r.visitEnd) : '';
+  if (s && e) {
+    if (s.slice(0, 10) === e.slice(0, 10)) {
+      return `${s}～${e.slice(11, 16)}`;
+    }
+    return `${s} ～ ${e}`;
+  }
+  if (s) return s;
+  if (e) return `～ ${e}`;
+  return (r && r.date) || '';
+}
+
+function formatVisitPeriodForDocx(r) {
+  const s = r && r.visitStart ? formatDateTimeDisplay(r.visitStart) : '';
+  const e = r && r.visitEnd ? formatDateTimeDisplay(r.visitEnd) : '';
+  if (s && e) {
+    const dur = formatDurationText(r.visitStart, r.visitEnd);
+    const durSuffix = (dur.valid && !dur.zero) ? `（共 ${dur.text}）` : '';
+    return `${s} ～ ${e}${durSuffix}`;
+  }
+  if (s) return `${s} ～ ______________`;
+  if (e) return `______________ ～ ${e}`;
+  return (r && r.date) || '____-__-__ __:__ ～ ____-__-__ __:__';
+}
+
+function renderDurationBadgeHtml(r) {
+  if (r.visitStart && r.visitEnd) {
+    const dur = formatDurationText(r.visitStart, r.visitEnd);
+    if (!dur.valid) return `<div class="dt-duration warn">${dur.text}</div>`;
+    return `<div class="dt-duration">⏱ 訪船歷時：${dur.text}</div>`;
+  }
+  if (!r.visitStart && !r.visitEnd && r.date) {
+    return `<div class="dt-duration muted">原紀錄日期：${escapeHtml(r.date)}（舊版單日資料，補選起訖時間後會自動更新）</div>`;
+  }
+  if (r.visitStart && !r.visitEnd) {
+    return `<div class="dt-duration muted">離船時可點選上方「帶入現在」記錄結束時間</div>`;
+  }
+  return '';
+}
+
+function ensureReportFields(r) {
+  if (!r.customItems) r.customItems = [];
+  if (typeof r.visitStart !== 'string') r.visitStart = '';
+  if (typeof r.visitEnd !== 'string') r.visitEnd = '';
+  if (r.followUp && r.followUp.trim() && r.followUp !== r.findings) {
+    r.findings = r.findings ? (r.findings + '\n' + r.followUp) : r.followUp;
+    r.followUp = '';
+  }
+}
+
 function createEmptyReport() {
-  const today = new Date().toISOString().slice(0, 10);
+  const nowVal = getLocalDatetimeValue(new Date());
+  const today = nowVal.slice(0, 10);
   const lastVisitor = localStorage.getItem('lastVisitor') || '';
   const items = {};
   CHECKLIST.forEach(c => {
@@ -729,6 +880,8 @@ function createEmptyReport() {
     vesselAge: '',
     port: '',
     date: today,
+    visitStart: nowVal,
+    visitEnd: '',
     visitor: lastVisitor,
     master: '',
     chiefEng: '',
@@ -842,7 +995,7 @@ function renderInfo(container) {
       <div class="draft-item ${isCur ? 'current' : ''}">
         <div onclick="switchReport('${r.id}')" style="flex:1;cursor:pointer;">
           <div style="font-weight:700;font-size:14px;">${escapeHtml(dName)} ${isCur ? '✓ 使用中' : ''}</div>
-          <div style="font-size:12px;color:#64748b;">${escapeHtml(r.port || '未填港口')} · ${escapeHtml(r.date || '')}</div>
+          <div style="font-size:12px;color:#64748b;">${escapeHtml(r.port || '未填港口')} · ${escapeHtml(formatVisitRangeCompact(r))}</div>
         </div>
         ${allReports.length > 1 ? `<button class="btn-danger" onclick="deleteReport('${r.id}')">刪除</button>` : ''}
       </div>`;
@@ -870,8 +1023,25 @@ function renderInfo(container) {
       <input type="text" id="f_age" value="${escapeHtml(report.vesselAge)}" placeholder="例如：5.2 年 (Built 2021/06/10)" oninput="report.vesselAge=this.value;scheduleSave()">
       <label class="field-label">地點 Port</label>
       <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="例如：Kaohsiung / Tianjin" oninput="report.port=this.value;scheduleSave()">
-      <label class="field-label">日期 Date</label>
-      <input type="date" id="f_date" value="${escapeHtml(report.date)}" oninput="onVisitDateChange(this.value)">
+      <div class="dt-box">
+        <div class="dt-box-title">訪船期間 Visit Period（起訖日期與時間）</div>
+        <div class="dt-row-head">
+          <label class="field-label" style="margin:0;">開始 Start（幾號幾點幾分）</label>
+          <button type="button" class="chip" onclick="setVisitNow('start')">帶入現在</button>
+        </div>
+        <input type="datetime-local" id="f_visitStart" value="${escapeHtml(report.visitStart || '')}" oninput="onVisitDateChange('start', this.value)" onchange="onVisitDateChange('start', this.value)">
+
+        <div class="dt-row-head" style="margin-top:10px;">
+          <label class="field-label" style="margin:0;">結束 End（幾號幾點幾分）</label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="chip" onclick="setVisitNow('end')">帶入現在</button>
+            <button type="button" class="chip" onclick="clearVisitEnd()">清除</button>
+          </div>
+        </div>
+        <input type="datetime-local" id="f_visitEnd" value="${escapeHtml(report.visitEnd || '')}" oninput="onVisitDateChange('end', this.value)" onchange="onVisitDateChange('end', this.value)">
+
+        <div id="visitDurationInfo">${renderDurationBadgeHtml(report)}</div>
+      </div>
       <label class="field-label">訪船人 Visitor（自動記住上次姓名）</label>
       <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入訪船人姓名" oninput="report.visitor=this.value;localStorage.setItem('lastVisitor',this.value);scheduleSave()">
       <label class="field-label">船長 Master（選填）</label>
@@ -908,7 +1078,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.14</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.15</div>
   `;
 }
 
@@ -1339,7 +1509,7 @@ function closeVesselDropdown() {
 function selectFleetVessel(name, deliveryDate) {
   report.vessel = name;
   report.deliveryDate = deliveryDate || '';
-  const ageStr = calcVesselAge(deliveryDate, report.date);
+  const ageStr = calcVesselAge(deliveryDate, getVisitStartDateOnly(report));
   if (ageStr) report.vesselAge = ageStr;
   const vEl = document.getElementById('f_vessel');
   const aEl = document.getElementById('f_age');
@@ -1350,17 +1520,47 @@ function selectFleetVessel(name, deliveryDate) {
   scheduleSave();
 }
 
-function onVisitDateChange(val) {
-  report.date = val;
-  if (report.deliveryDate) {
-    const ageStr = calcVesselAge(report.deliveryDate, val);
-    if (ageStr) {
-      report.vesselAge = ageStr;
-      const aEl = document.getElementById('f_age');
-      if (aEl) aEl.value = ageStr;
+function refreshVisitDurationUI() {
+  const infoEl = document.getElementById('visitDurationInfo');
+  if (infoEl) infoEl.innerHTML = renderDurationBadgeHtml(report);
+}
+
+function onVisitDateChange(which, val) {
+  if (which === 'start') {
+    report.visitStart = val || '';
+    if (report.visitStart) {
+      report.date = report.visitStart.slice(0, 10);
+    } else if (!report.visitEnd) {
+      report.date = '';
     }
+    if (report.deliveryDate) {
+      const ageStr = calcVesselAge(report.deliveryDate, getVisitStartDateOnly(report));
+      if (ageStr) {
+        report.vesselAge = ageStr;
+        const aEl = document.getElementById('f_age');
+        if (aEl) aEl.value = ageStr;
+      }
+    }
+  } else if (which === 'end') {
+    report.visitEnd = val || '';
   }
+  refreshVisitDurationUI();
   scheduleSave();
+}
+
+function setVisitNow(which) {
+  const nowVal = getLocalDatetimeValue(new Date());
+  const el = document.getElementById(which === 'start' ? 'f_visitStart' : 'f_visitEnd');
+  if (el) el.value = nowVal;
+  onVisitDateChange(which, nowVal);
+  showToast(which === 'start' ? '已帶入現在時間（開始）' : '已帶入現在時間（結束）');
+}
+
+function clearVisitEnd() {
+  const el = document.getElementById('f_visitEnd');
+  if (el) el.value = '';
+  onVisitDateChange('end', '');
+  showToast('已清除結束時間');
 }
 
 function appendQuickRemark(id, phrase) {
@@ -1431,6 +1631,7 @@ function autoFillFindings() {
 async function switchReport(id) {
   const found = allReports.find(r => r.id === id);
   if (found) {
+    ensureReportFields(found);
     report = found;
     localStorage.setItem('lastReportId', report.id);
     render();
@@ -1468,7 +1669,7 @@ async function deleteReport(id) {
 
 function backupJson() {
   const blob = new Blob([JSON.stringify(report)], { type: 'application/json' });
-  const name = `VisitBackup_${(report.vessel||'Ship').replace(/[^a-zA-Z0-9_-]/g,'_')}_${report.date||'date'}.json`;
+  const name = `VisitBackup_${(report.vessel||'Ship').replace(/[^a-zA-Z0-9_-]/g,'_')}_${getExportDateTag(report)||'date'}.json`;
   triggerDownload(blob, name);
 }
 
@@ -1482,6 +1683,7 @@ function importJson(e) {
       if (!obj.items) throw new Error('格式不符');
       obj.id = 'rep_' + Date.now();
       obj.updatedAt = Date.now();
+      ensureReportFields(obj);
       await dbPut(obj);
       allReports = await dbGetAll();
       allReports.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -1885,9 +2087,9 @@ async function exportDocx() {
 
   body += wTable(
     wTr(wCell(wPara(wRun('船名 Vessel: ', { bold: true }) + wRun(report.vessel || '________________')), { width: 4800 }) + wCell(wPara(wRun('船齡 Vessel Age: ', { bold: true }) + wRun(report.vesselAge || '________________')), { width: 4800 })) +
-    wTr(wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 }) + wCell(wPara(wRun('日期 Date: ', { bold: true }) + wRun(report.date || '________________')), { width: 4800 })) +
-    wTr(wCell(wPara(wRun('訪船人 Visitor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 }) + wCell(wPara(wRun('船長 Master: ', { bold: true }) + wRun(report.master || '________________')), { width: 4800 })) +
-    wTr(wCell(wPara(wRun('輪機長 C/E: ', { bold: true }) + wRun(report.chiefEng || '________________')), { span: 2, width: 9600 }))
+    wTr(wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 }) + wCell(wPara(wRun('訪船人 Visitor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 })) +
+    wTr(wCell(wPara(wRun('訪船期間 Visit Period: ', { bold: true }) + wRun(formatVisitPeriodForDocx(report))), { span: 2, width: 9600 })) +
+    wTr(wCell(wPara(wRun('船長 Master: ', { bold: true }) + wRun(report.master || '________________')), { width: 4800 }) + wCell(wPara(wRun('輪機長 C/E: ', { bold: true }) + wRun(report.chiefEng || '________________')), { width: 4800 }))
   );
   body += wPara('', { before: 40, after: 40 });
 
@@ -2049,7 +2251,8 @@ async function exportDocx() {
   } else {
     sigVisXml += wPara(wRun('\n\n'), { before: 80, after: 80 });
   }
-  sigVisXml += wPara(wRun(`姓名 Name：${report.visitor || '________________'}    日期 Date：${report.date || '__________'}`, { size: 17, color: '475569' }));
+  const signDateStr = getVisitSignDate(report);
+  sigVisXml += wPara(wRun(`姓名 Name：${report.visitor || '________________'}    日期 Date：${signDateStr || '__________'}`, { size: 17, color: '475569' }));
 
   let sigMasXml = wPara(wRun('船長簽名 / Master Signature：', { bold: true, size: 18 }));
   if (report.sigMaster) {
@@ -2062,14 +2265,14 @@ async function exportDocx() {
   } else {
     sigMasXml += wPara(wRun('\n\n'), { before: 80, after: 80 });
   }
-  sigMasXml += wPara(wRun(`姓名 Name：${report.master || '________________'}    日期 Date：${report.date || '__________'}`, { size: 17, color: '475569' }));
+  sigMasXml += wPara(wRun(`姓名 Name：${report.master || '________________'}    日期 Date：${signDateStr || '__________'}`, { size: 17, color: '475569' }));
 
   body += wPara('', { before: 120, after: 40 });
   body += wTable(wTr(wCell(sigVisXml, { width: 4800 }) + wCell(sigMasXml, { width: 4800 })));
 
   // Footer with Vessel Name, Date, and Page Number
   rels.push(`<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`);
-  const footerLeft = `${report.vessel || 'Shipboard Visit'}  |  ${report.date || ''}  |  Page `;
+  const footerLeft = `${report.vessel || 'Shipboard Visit'}  |  ${formatVisitRangeCompact(report)}  |  Page `;
   const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p>
@@ -2128,7 +2331,7 @@ async function exportDocx() {
 
   const blob = buildZip(zipFiles);
   const safeVessel = (report.vessel || 'Vessel').trim().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_');
-  const filename = `Shipboard_Visit_${safeVessel}_${report.date || 'Report'}.docx`;
+  const filename = `Shipboard_Visit_${safeVessel}_${getExportDateTag(report) || 'Report'}.docx`;
 
   // Prefer native Share Sheet on mobile (fixes iOS PWA black preview screen)
   const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -2179,11 +2382,7 @@ document.getElementById('tabBar').addEventListener('click', (e) => {
     await dbPut(report);
     allReports = [report];
   } else {
-    if (!report.customItems) report.customItems = [];
-    if (report.followUp && report.followUp.trim() && report.followUp !== report.findings) {
-      report.findings = report.findings ? (report.findings + '\n' + report.followUp) : report.followUp;
-      report.followUp = '';
-    }
+    ensureReportFields(report);
   }
   applyFontSizeMode();
   render();
