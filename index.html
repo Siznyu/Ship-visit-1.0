@@ -1086,9 +1086,9 @@ function renderInfo(container) {
       <label class="field-label">地點 Port</label>
       <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="例如：Kaohsiung / Tianjin" oninput="report.port=this.value;scheduleSave()">
       <div class="dt-box">
-        <div class="dt-box-title">訪船期間 Visit Period（起訖日期與時間）</div>
+        <div class="dt-box-title">訪船期間 Visit Period</div>
         <div class="dt-row-head">
-          <label class="field-label" style="margin:0;">開始 Start（幾號幾點幾分）</label>
+          <label class="field-label" style="margin:0;">開始 Start</label>
           <button type="button" class="chip" onclick="setVisitNow('start')">帶入現在</button>
         </div>
         <div class="dt-input-wrap">
@@ -1096,7 +1096,7 @@ function renderInfo(container) {
         </div>
 
         <div class="dt-row-head" style="margin-top:10px;">
-          <label class="field-label" style="margin:0;">結束 End（幾號幾點幾分）</label>
+          <label class="field-label" style="margin:0;">結束 End</label>
           <div style="display:flex;gap:6px;">
             <button type="button" class="chip" onclick="setVisitNow('end')">帶入現在</button>
             <button type="button" class="chip" onclick="clearVisitEnd()">清除</button>
@@ -1108,7 +1108,7 @@ function renderInfo(container) {
 
         <div id="visitDurationInfo">${renderDurationBadgeHtml(report)}</div>
       </div>
-      <label class="field-label">稽核員 Auditor（自動記住上次姓名）</label>
+      <label class="field-label">稽核員 Auditor</label>
       <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入稽核員姓名" oninput="report.visitor=this.value;localStorage.setItem('lastVisitor',this.value);scheduleSave()">
       <label class="field-label">船長 Master（選填）</label>
       <input type="text" id="f_master" value="${escapeHtml(report.master)}" placeholder="輸入船長姓名" oninput="report.master=this.value;scheduleSave()">
@@ -1144,7 +1144,7 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.17</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.19</div>
   `;
 }
 
@@ -2068,7 +2068,9 @@ function wCell(innerXml, opts = {}) {
   return `<w:tc><w:tcPr>${w}${span}${fill}${mar}</w:tcPr>${innerXml}</w:tc>`;
 }
 
-function wTable(rowsXml) {
+function wTable(rowsXml, colWidths = [4800, 4800]) {
+  const totalW = colWidths.reduce((sum, w) => sum + w, 0);
+  const gridCols = colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join('');
   const borders = `<w:tblBorders>
     <w:top w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
     <w:left w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
@@ -2077,7 +2079,7 @@ function wTable(rowsXml) {
     <w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>
     <w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>
   </w:tblBorders>`;
-  return `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/>${borders}</w:tblPr>${rowsXml}</w:tbl>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${totalW}" w:type="dxa"/>${borders}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${gridCols}</w:tblGrid>${rowsXml}</w:tbl>`;
 }
 
 function wDrawing(rId, cx, cy, docPrId) {
@@ -2141,7 +2143,8 @@ async function exportDocx() {
     <w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/>
     <w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
   </w:tblBorders>`;
-  body += `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/>${noBorders}</w:tblPr>` +
+  body += `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/>${noBorders}<w:tblLayout w:type="fixed"/></w:tblPr>` +
+    `<w:tblGrid><w:gridCol w:w="1600"/><w:gridCol w:w="8000"/></w:tblGrid>` +
     `<w:tr>` +
       `<w:tc><w:tcPr><w:tcW w:w="1600" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${logoDrawingXml}</w:tc>` +
       `<w:tc><w:tcPr><w:tcW w:w="8000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>` +
@@ -2155,7 +2158,8 @@ async function exportDocx() {
     wTr(wCell(wPara(wRun('船名 Vessel: ', { bold: true }) + wRun(report.vessel || '________________')), { width: 4800 }) + wCell(wPara(wRun('船齡 Vessel Age: ', { bold: true }) + wRun(report.vesselAge || '________________')), { width: 4800 })) +
     wTr(wCell(wPara(wRun('地點 Port: ', { bold: true }) + wRun(report.port || '________________')), { width: 4800 }) + wCell(wPara(wRun('稽核員 Auditor: ', { bold: true }) + wRun(report.visitor || '________________')), { width: 4800 })) +
     wTr(wCell(wPara(wRun('訪船期間 Visit Period: ', { bold: true }) + wRun(formatVisitPeriodForDocx(report))), { span: 2, width: 9600 })) +
-    wTr(wCell(wPara(wRun('船長 Master: ', { bold: true }) + wRun(report.master || '________________')), { width: 4800 }) + wCell(wPara(wRun('輪機長 C/E: ', { bold: true }) + wRun(report.chiefEng || '________________')), { width: 4800 }))
+    wTr(wCell(wPara(wRun('船長 Master: ', { bold: true }) + wRun(report.master || '________________')), { width: 4800 }) + wCell(wPara(wRun('輪機長 C/E: ', { bold: true }) + wRun(report.chiefEng || '________________')), { width: 4800 })),
+    [4800, 4800]
   );
   body += wPara('', { before: 40, after: 40 });
 
@@ -2167,14 +2171,16 @@ async function exportDocx() {
     `<w:tr>${wCell(wPara(wRun('環境整潔\nHousekeeping & Cleanliness', { bold: true })), { width: 2200 })}${wCell(wPara(wRun('駕駛台、甲板、機艙、住艙及工作區域的整潔與整理狀況；通道是否暢通、物品是否妥善存放，垃圾、油污及其他髒污是否受到適當控制。\nOverall housekeeping and cleanliness of the bridge, deck, engine room, accommodation and work areas; whether access routes are clear, items are properly stowed, and garbage, oil contamination and other dirt are properly controlled.', { size: 17 })), { width: 5200 })}${wCell(wPara(wRun(`${report.ratings.housekeeping || '___'} / 5`, { bold: true })), { width: 2200 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun('船員表現與應對能力\nCrew Performance & Response Capability', { bold: true })), { width: 2200 })}${wCell(wPara(wRun('設備及程序熟悉度、回答問題的清楚程度、異常／緊急情況的應對能力，以及部門間的協調與配合。\nFamiliarity with equipment and procedures, clarity of responses, ability to respond to abnormal or emergency situations, and coordination between departments.', { size: 17 })), { width: 5200 })}${wCell(wPara(wRun(`甲板部門 Deck：${report.ratings.crewDeck || '___'} / 5\n機艙部門 Engine：${report.ratings.crewEngine || '___'} / 5\n船長/整體 Capt./Overall：${report.ratings.crewOverall || '___'} / 5`, { size: 18 })), { width: 2200 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun('整體平均分 / Overall Average Score', { bold: true })), { span: 2, width: 7400, fill: 'F8FAFC' })}${wCell(wPara(wRun(`${s.avg || '___'} / 5`, { bold: true, color: '0F2942' })), { width: 2200, fill: 'F8FAFC' })}</w:tr>` +
-    `<w:tr>${wCell(wPara(wRun('整體評語 / Overall Comments：\n', { bold: true }) + wRun(report.overallComments || '')), { span: 3, width: 9600 })}</w:tr>`
+    `<w:tr>${wCell(wPara(wRun('整體評語 / Overall Comments：\n', { bold: true }) + wRun(report.overallComments || '')), { span: 3, width: 9600 })}</w:tr>`,
+    [2200, 5200, 2200]
   );
   body += wPara('', { before: 40, after: 40 });
 
   body += wTable(
     `<w:tr>${wCell(wPara(wRun('訪船總結 / VISIT SUMMARY', { bold: true, color: 'FFFFFF', size: 21 })), { span: 4, fill: '0F2942', width: 9600 })}</w:tr>` +
     `<w:tr>${wCell(wPara(wRun(`完成 Completed：${s.completed} / ${s.total}`, { bold: true })), { width: 3000 })}${wCell(wPara(wRun(`Pass：${s.pass}`, { bold: true, color: '16A34A' })), { width: 2200 })}${wCell(wPara(wRun(`Fail：${s.fail}`, { bold: true, color: 'DC2626' })), { width: 2200 })}${wCell(wPara(wRun(`N/A：${s.na}`, { bold: true, color: '475569' })), { width: 2200 })}</w:tr>` +
-    wTr(wCell(wPara(wRun('觀察事項與後續追蹤 / Findings & Follow-up：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 }))
+    wTr(wCell(wPara(wRun('觀察事項與後續追蹤 / Findings & Follow-up：\n', { bold: true }) + wRun(report.findings || '')), { span: 4, width: 9600 })),
+    [3000, 2200, 2200, 2200]
   );
 
   const SECTIONS = [
@@ -2247,7 +2253,8 @@ async function exportDocx() {
     body += wTable(
       wTr(wCell(wPara(wRun(`${badgeLabel}  ${ci.title || '額外項目 / Additional Item'}`, { bold: true, color: headerTextColor, size: 20 }), { keepNext: true }), { span: 2, fill: headerFill, width: 9600 })) +
       wTr(wCell(wPara(wRun(`區域 Area：${ci.area || '—'}`, { size: 18 }), { keepNext: true }), { width: 4800 }) + wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor }), { keepNext: true }), { width: 4800, fill: resultCellFill })) +
-      wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 }))
+      wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 })),
+      [4800, 4800]
     );
     body += wPara('', { before: 20, after: 60 });
   }
@@ -2285,7 +2292,8 @@ async function exportDocx() {
       body += wTable(
         wTr(wCell(wPara(wRun(`${c.id}  ${c.titleZh} / ${c.titleEn}`, { bold: true, color: headerTextColor, size: 20 }), { keepNext: true }), { span: 2, fill: headerFill, width: 9600 })) +
         wTr(wCell(wPara(wRun(`區域 Area：${c.area}`, { size: 18 }), { keepNext: true }), { width: 4800 }) + wCell(wPara(wRun(`結果 Result： ${chkP} Pass   ${chkF} Fail   ${chkN} N/A`, { bold: true, size: 18, color: resultTextColor }), { keepNext: true }), { width: 4800, fill: resultCellFill })) +
-        wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 }))
+        wTr(wCell(photoCellXml, { width: 4800 }) + wCell(remarkCellXml, { width: 4800 })),
+        [4800, 4800]
       );
       body += wPara('', { before: 20, after: 60 });
     }
@@ -2334,7 +2342,7 @@ async function exportDocx() {
   sigMasXml += wPara(wRun(`姓名 Name：${report.master || '________________'}    日期 Date：${signDateStr || '__________'}`, { size: 17, color: '475569' }));
 
   body += wPara('', { before: 120, after: 40 });
-  body += wTable(wTr(wCell(sigVisXml, { width: 4800 }) + wCell(sigMasXml, { width: 4800 })));
+  body += wTable(wTr(wCell(sigVisXml, { width: 4800 }) + wCell(sigMasXml, { width: 4800 })), [4800, 4800]);
 
   // Footer with Vessel Name, Date, and Page Number
   rels.push(`<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`);
