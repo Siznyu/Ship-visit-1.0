@@ -678,6 +678,13 @@
   body.font-lg .dt-duration { font-size: 14px; }
   body.font-xl .dt-box-title { font-size: 17px; }
   body.font-xl .dt-duration { font-size: 15px; }
+  .custom-preset-select {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    min-height: 44px;
+    color: var(--navy);
+    font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -1144,8 +1151,56 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.19</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.20</div>
   `;
+}
+
+// ================= WMC-08 Custom Item Quick Presets =================
+const WMC08_PRESETS = {"bridge": [{"group": "駕駛台 / BRIDGE", "area": "駕駛台 / Bridge", "items": [{"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備"}]}], "deck": [{"group": "甲板 / DECK（12）", "area": "甲板 / Deck", "items": [{"v": "UPPER DECK", "zh": "上甲板"}, {"v": "BOSUN STORE", "zh": "水手長庫房"}, {"v": "PAINT LOCKER", "zh": "油漆間"}, {"v": "ACC. LADDER", "zh": "舷梯"}, {"v": "LOG STANCHION", "zh": "原木支柱"}, {"v": "PILOT LADDER / COMB. LADDER", "zh": "引水梯／組合梯"}, {"v": "BWT VENTILATION CAP", "zh": "壓艙水通氣帽"}, {"v": "GRAB", "zh": "抓斗"}, {"v": "LASHING MATERIAL", "zh": "繫固器材"}, {"v": "LIFEBOAT/RAFT/RESCUE BOAT", "zh": "救生艇／救生筏／救助艇"}, {"v": "WINDLASS/MOORING WINCH", "zh": "錨機／纜機"}, {"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備"}]}, {"group": "貨艙 / CARGO HOLD（7）", "area": "貨艙 / Cargo Hold", "items": [{"v": "HATCH COVER", "zh": "艙蓋"}, {"v": "HATCH COVER HYDRAULIC PIPE", "zh": "艙蓋液壓管路"}, {"v": "CARGO HOLD", "zh": "貨艙"}, {"v": "AUSTRALIAN LADDER", "zh": "澳梯"}, {"v": "WATER INGRESS ALARM SENSOR", "zh": "貨艙進水警報感應器"}, {"v": "BILGE WELL", "zh": "污水井"}, {"v": "CARGO GEAR", "zh": "裝卸貨設備"}]}], "engine": [{"group": "機艙 / ENGINE ROOM（4）", "area": "機艙 / Engine Room", "items": [{"v": "ENGINE ROOM", "zh": "機艙"}, {"v": "E/R WORKSHOP", "zh": "機艙工作間"}, {"v": "E/R STORE ROOM", "zh": "機艙物料間"}, {"v": "STEERING GEAR ROOM", "zh": "舵機間"}]}], "accommodation": [{"group": "住艙 / ACCOMMODATION（10）", "area": "住艙 / Accommodation", "items": [{"v": "PUBLIC TOILETS", "zh": "公共廁所"}, {"v": "LAUNDRY ROOM", "zh": "洗衣間"}, {"v": "DRYING ROOM", "zh": "晾衣間"}, {"v": "SHOWER ROOMS", "zh": "淋浴間"}, {"v": "RECREATION FACILITIES", "zh": "康樂設施"}, {"v": "FURNITURES (MESSROOM A)", "zh": "餐廳 A 家具"}, {"v": "FURNITURES (MESSROOM B)", "zh": "餐廳 B 家具"}, {"v": "CREW CABINS", "zh": "船員住艙"}, {"v": "GALLEY", "zh": "廚房"}, {"v": "PROVISIONS STORE ROOM", "zh": "伙食庫"}]}]};
+
+function buildCustomPresetOptions(secKey, currentTitle) {
+  const groups = WMC08_PRESETS[secKey] || [];
+  const cur = (currentTitle || '').trim();
+  let html = '<option value="">-- 快速選取 WMC-08 項目 --</option>';
+  groups.forEach(g => {
+    html += `<optgroup label="${escapeHtml(g.group)}">`;
+    g.items.forEach(it => {
+      const sel = (cur === it.v) ? ' selected' : '';
+      const lbl = it.zh ? `${it.v}（${it.zh}）` : it.v;
+      html += `<option value="${escapeHtml(it.v)}"${sel}>${escapeHtml(lbl)}</option>`;
+    });
+    html += '</optgroup>';
+  });
+  return html;
+}
+
+function findCustomPresetInfo(secKey, val) {
+  const groups = WMC08_PRESETS[secKey] || [];
+  for (const g of groups) {
+    const hit = g.items.find(it => it.v === val);
+    if (hit) return { item: hit, area: g.area };
+  }
+  return null;
+}
+
+function selectCustomPreset(cid, secKey, val) {
+  if (!val) return;
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (!item) return;
+  item.title = val;
+  const titleEl = document.getElementById('ctitle_' + cid);
+  if (titleEl) titleEl.value = val;
+  const info = findCustomPresetInfo(secKey, val);
+  if (info && info.area) {
+    const autoAreas = ['', '駕駛台 / Bridge', '住艙 / Accommodation', '甲板 / Deck', '貨艙 / Cargo Hold', '機艙 / Engine Room'];
+    if (autoAreas.includes((item.area || '').trim())) {
+      item.area = info.area;
+      const areaEl = document.getElementById('carea_' + cid);
+      if (areaEl) areaEl.value = info.area;
+    }
+  }
+  scheduleSave();
+  showToast('已帶入項目：' + val);
 }
 
 function renderChecklistSection(container, secKey) {
@@ -1234,10 +1289,13 @@ function renderChecklistSection(container, secKey) {
         </div>
 
         <label class="field-label" style="margin-top:4px;">項目名稱 Item Title</label>
-        <input type="text" value="${escapeHtml(ci.title)}" placeholder="輸入額外檢查項目名稱..." oninput="updateCustomField('${ci.id}','title',this.value)">
+        <select id="csel_${ci.id}" class="custom-preset-select" onchange="selectCustomPreset('${ci.id}','${secKey}',this.value)">
+          ${buildCustomPresetOptions(secKey, ci.title)}
+        </select>
+        <input type="text" id="ctitle_${ci.id}" style="margin-top:6px;" value="${escapeHtml(ci.title)}" placeholder="選取上方項目或自行輸入..." oninput="updateCustomField('${ci.id}','title',this.value)">
 
         <label class="field-label">細部位置 Area（選填）</label>
-        <input type="text" value="${escapeHtml(ci.area)}" placeholder="例如：${secNames[secKey]}特定位置" oninput="updateCustomField('${ci.id}','area',this.value)">
+        <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="例如：${secNames[secKey]}特定位置" oninput="updateCustomField('${ci.id}','area',this.value)">
 
         <div class="result-group">
           <button class="res-btn ${ci.result==='Pass'?'active-Pass':''}" onclick="setCustomResult('${ci.id}','Pass')">✓ Pass</button>
@@ -1311,6 +1369,13 @@ function updateCustomField(cid, field, val) {
   const item = (report.customItems || []).find(x => x.id === cid);
   if (item) {
     item[field] = val;
+    if (field === 'title') {
+      const selEl = document.getElementById('csel_' + cid);
+      if (selEl) {
+        const hit = findCustomPresetInfo(item.section, (val || '').trim());
+        selEl.value = hit ? hit.item.v : '';
+      }
+    }
     scheduleSave();
   }
 }
