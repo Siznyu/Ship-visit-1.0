@@ -685,6 +685,36 @@
     color: var(--navy);
     font-weight: 600;
   }
+  .move-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+  }
+  .move-bar-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-right: 2px;
+  }
+  .move-btn {
+    border: 1px solid #7dd3fc;
+    background: #ffffff;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .move-btn:active {
+    background: #e0f2fe;
+  }
 </style>
 </head>
 <body>
@@ -702,6 +732,7 @@
     <button class="tab" data-tab="accommodation" id="tab_accommodation">住艙 (0/1)</button>
     <button class="tab" data-tab="deck" id="tab_deck">甲板 (0/6)</button>
     <button class="tab" data-tab="engine" id="tab_engine">機艙 (0/11)</button>
+    <button class="tab" data-tab="other" id="tab_other">其他 (0/0)</button>
     <button class="tab" data-tab="summary">總評與匯出</button>
   </div>
 </header>
@@ -1026,7 +1057,8 @@ function updateHeader() {
     { key: 'bridge', label: '駕駛台' },
     { key: 'accommodation', label: '住艙' },
     { key: 'deck', label: '甲板' },
-    { key: 'engine', label: '機艙' }
+    { key: 'engine', label: '機艙' },
+    { key: 'other', label: '其他' }
   ];
   secMeta.forEach(m => {
     const std = CHECKLIST.filter(c => c.section === m.key);
@@ -1151,12 +1183,12 @@ function renderInfo(container) {
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.22</div>
+    <div class="version-footer">VCA 訪船檢查表 · v1.25</div>
   `;
 }
 
 // ================= WMC-08 Custom Item Quick Presets =================
-const WMC08_PRESETS = {"bridge": [{"group": "1. 航儀與通訊設備（12）", "area": "駕駛台 / Bridge", "items": [{"v": "RADAR / ARPA", "zh": "雷達／自動測繪儀"}, {"v": "AIS", "zh": "自動識別系統"}, {"v": "VDR / S-VDR", "zh": "航程資料紀錄器"}, {"v": "BNWAS", "zh": "駕駛台當值警報系統"}, {"v": "VHF / DSC / MF-HF", "zh": "無線電與數位選擇呼叫"}, {"v": "GYRO COMPASS / REPEATER", "zh": "電羅經／複示器"}, {"v": "ECHO SOUNDER", "zh": "測深儀"}, {"v": "SPEED LOG", "zh": "計程儀"}, {"v": "AUTO PILOT", "zh": "自動舵"}, {"v": "NAVTEX / SAT-C / EGC", "zh": "航行警告接收機"}, {"v": "MAGNETIC COMPASS", "zh": "磁羅經外觀與自差表"}, {"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備（總括）"}]}, {"group": "2. 航行燈、信號與安全裝備（9）", "area": "駕駛台 / Bridge", "items": [{"v": "NAV. LIGHTS / PANEL", "zh": "航行燈與控制箱"}, {"v": "ALDIS LAMP", "zh": "摩斯信號燈"}, {"v": "HORN / WHISTLE", "zh": "汽笛／霧笛"}, {"v": "PA / GENERAL ALARM", "zh": "廣播／全船警報"}, {"v": "EPIRB / SART", "zh": "示標與雷達應答器"}, {"v": "PORTABLE TWO-WAY VHF", "zh": "雙向手提無線電"}, {"v": "PYROTECHNICS / LINE THROWING", "zh": "煙火信號／拋繩器"}, {"v": "WINDOW WIPER / CLEAR VIEW", "zh": "雨刷與噴水除霧"}, {"v": "BRIDGE WING / LIFEBUOY", "zh": "兩翼設備與救生圈"}]}, {"group": "3. 文件、海圖與環境管理（8）", "area": "駕駛台 / Bridge", "items": [{"v": "PASSAGE PLAN", "zh": "航行計畫"}, {"v": "NAUTICAL PUBLICATIONS", "zh": "航海出版物／NTMs"}, {"v": "DECK LOGBOOK / BELL BOOK", "zh": "航海日誌／車鐘紀錄"}, {"v": "GMDSS LOGBOOK", "zh": "GMDSS 日誌"}, {"v": "STANDING ORDERS / CHECKLISTS", "zh": "常規命令／進出港檢查表"}, {"v": "PILOT CARD / WHEELHOUSE POSTER", "zh": "引水員卡／操舵室張貼表"}, {"v": "BRIDGE HOUSEKEEPING", "zh": "駕駛台整潔與遮光"}, {"v": "EMERGENCY PROCEDURES", "zh": "應急程序張貼"}]}], "deck": [{"group": "甲板 / DECK（12）", "area": "甲板 / Deck", "items": [{"v": "UPPER DECK", "zh": "上甲板"}, {"v": "BOSUN STORE", "zh": "水手長庫房"}, {"v": "PAINT LOCKER", "zh": "油漆間"}, {"v": "ACC. LADDER", "zh": "舷梯"}, {"v": "LOG STANCHION", "zh": "原木支柱"}, {"v": "PILOT LADDER / COMB. LADDER", "zh": "引水梯／組合梯"}, {"v": "BWT VENTILATION CAP", "zh": "壓艙水通氣帽"}, {"v": "GRAB", "zh": "抓斗"}, {"v": "LASHING MATERIAL", "zh": "繫固器材"}, {"v": "LIFEBOAT/RAFT/RESCUE BOAT", "zh": "救生艇／救生筏／救助艇"}, {"v": "WINDLASS/MOORING WINCH", "zh": "錨機／纜機"}, {"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備"}]}, {"group": "貨艙 / CARGO HOLD（7）", "area": "貨艙 / Cargo Hold", "items": [{"v": "HATCH COVER", "zh": "艙蓋"}, {"v": "HATCH COVER HYDRAULIC PIPE", "zh": "艙蓋液壓管路"}, {"v": "CARGO HOLD", "zh": "貨艙"}, {"v": "AUSTRALIAN LADDER", "zh": "澳梯"}, {"v": "WATER INGRESS ALARM SENSOR", "zh": "貨艙進水警報感應器"}, {"v": "BILGE WELL", "zh": "污水井"}, {"v": "CARGO GEAR", "zh": "裝卸貨設備"}]}], "engine": [{"group": "機艙 / ENGINE ROOM（4）", "area": "機艙 / Engine Room", "items": [{"v": "ENGINE ROOM", "zh": "機艙"}, {"v": "E/R WORKSHOP", "zh": "機艙工作間"}, {"v": "E/R STORE ROOM", "zh": "機艙物料間"}, {"v": "STEERING GEAR ROOM", "zh": "舵機間"}]}], "accommodation": [{"group": "住艙 / ACCOMMODATION（10）", "area": "住艙 / Accommodation", "items": [{"v": "PUBLIC TOILETS", "zh": "公共廁所"}, {"v": "LAUNDRY ROOM", "zh": "洗衣間"}, {"v": "DRYING ROOM", "zh": "晾衣間"}, {"v": "SHOWER ROOMS", "zh": "淋浴間"}, {"v": "RECREATION FACILITIES", "zh": "康樂設施"}, {"v": "FURNITURES (MESSROOM A)", "zh": "餐廳 A 家具"}, {"v": "FURNITURES (MESSROOM B)", "zh": "餐廳 B 家具"}, {"v": "CREW CABINS", "zh": "船員住艙"}, {"v": "GALLEY", "zh": "廚房"}, {"v": "PROVISIONS STORE ROOM", "zh": "伙食庫"}]}]};
+const WMC08_PRESETS = {"bridge": [{"group": "1. 航儀與通訊設備（12）", "area": "駕駛台 / Bridge", "items": [{"v": "RADAR / ARPA", "zh": "雷達／自動測繪儀"}, {"v": "AIS", "zh": "自動識別系統"}, {"v": "VDR / S-VDR", "zh": "航程資料紀錄器"}, {"v": "BNWAS", "zh": "駕駛台當值警報系統"}, {"v": "VHF / DSC / MF-HF", "zh": "無線電與數位選擇呼叫"}, {"v": "GYRO COMPASS / REPEATER", "zh": "電羅經／複示器"}, {"v": "ECHO SOUNDER", "zh": "測深儀"}, {"v": "SPEED LOG", "zh": "計程儀"}, {"v": "AUTO PILOT", "zh": "自動舵"}, {"v": "NAVTEX / SAT-C / EGC", "zh": "航行警告接收機"}, {"v": "MAGNETIC COMPASS", "zh": "磁羅經外觀與自差表"}, {"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備（總括）"}]}, {"group": "2. 航行燈、信號與安全裝備（9）", "area": "駕駛台 / Bridge", "items": [{"v": "NAV. LIGHTS / PANEL", "zh": "航行燈與控制箱"}, {"v": "ALDIS LAMP", "zh": "摩斯信號燈"}, {"v": "HORN / WHISTLE", "zh": "汽笛／霧笛"}, {"v": "PA / GENERAL ALARM", "zh": "廣播／全船警報"}, {"v": "EPIRB / SART", "zh": "示標與雷達應答器"}, {"v": "PORTABLE TWO-WAY VHF", "zh": "雙向手提無線電"}, {"v": "PYROTECHNICS / LINE THROWING", "zh": "煙火信號／拋繩器"}, {"v": "WINDOW WIPER / CLEAR VIEW", "zh": "雨刷與噴水除霧"}, {"v": "BRIDGE WING / LIFEBUOY", "zh": "兩翼設備與救生圈"}]}, {"group": "3. 文件、海圖與環境管理（8）", "area": "駕駛台 / Bridge", "items": [{"v": "PASSAGE PLAN", "zh": "航行計畫"}, {"v": "NAUTICAL PUBLICATIONS", "zh": "航海出版物／NTMs"}, {"v": "DECK LOGBOOK / BELL BOOK", "zh": "航海日誌／車鐘紀錄"}, {"v": "GMDSS LOGBOOK", "zh": "GMDSS 日誌"}, {"v": "STANDING ORDERS / CHECKLISTS", "zh": "常規命令／進出港檢查表"}, {"v": "PILOT CARD / WHEELHOUSE POSTER", "zh": "引水員卡／操舵室張貼表"}, {"v": "BRIDGE HOUSEKEEPING", "zh": "駕駛台整潔與遮光"}, {"v": "EMERGENCY PROCEDURES", "zh": "應急程序張貼"}]}], "deck": [{"group": "甲板 / DECK（12）", "area": "甲板 / Deck", "items": [{"v": "UPPER DECK", "zh": "上甲板"}, {"v": "BOSUN STORE", "zh": "水手長庫房"}, {"v": "PAINT LOCKER", "zh": "油漆間"}, {"v": "ACC. LADDER", "zh": "舷梯"}, {"v": "LOG STANCHION", "zh": "原木支柱"}, {"v": "PILOT LADDER / COMB. LADDER", "zh": "引水梯／組合梯"}, {"v": "BWT VENTILATION CAP", "zh": "壓艙水通氣帽"}, {"v": "GRAB", "zh": "抓斗"}, {"v": "LASHING MATERIAL", "zh": "繫固器材"}, {"v": "LIFEBOAT/RAFT/RESCUE BOAT", "zh": "救生艇／救生筏／救助艇"}, {"v": "WINDLASS/MOORING WINCH", "zh": "錨機／纜機"}, {"v": "BRIDGE NAV. EQUIPMENT", "zh": "駕駛台航儀設備"}]}, {"group": "貨艙 / CARGO HOLD（7）", "area": "貨艙 / Cargo Hold", "items": [{"v": "HATCH COVER", "zh": "艙蓋"}, {"v": "HATCH COVER HYDRAULIC PIPE", "zh": "艙蓋液壓管路"}, {"v": "CARGO HOLD", "zh": "貨艙"}, {"v": "AUSTRALIAN LADDER", "zh": "澳梯"}, {"v": "WATER INGRESS ALARM SENSOR", "zh": "貨艙進水警報感應器"}, {"v": "BILGE WELL", "zh": "污水井"}, {"v": "CARGO GEAR", "zh": "裝卸貨設備"}]}], "engine": [{"group": "機艙 / ENGINE ROOM（4）", "area": "機艙 / Engine Room", "items": [{"v": "ENGINE ROOM", "zh": "機艙"}, {"v": "E/R WORKSHOP", "zh": "機艙工作間"}, {"v": "E/R STORE ROOM", "zh": "機艙物料間"}, {"v": "STEERING GEAR ROOM", "zh": "舵機間"}]}], "accommodation": [{"group": "住艙 / ACCOMMODATION（10）", "area": "住艙 / Accommodation", "items": [{"v": "PUBLIC TOILETS", "zh": "公共廁所"}, {"v": "LAUNDRY ROOM", "zh": "洗衣間"}, {"v": "DRYING ROOM", "zh": "晾衣間"}, {"v": "SHOWER ROOMS", "zh": "淋浴間"}, {"v": "RECREATION FACILITIES", "zh": "康樂設施"}, {"v": "OFFICE MESSROOM", "zh": "大檯"}, {"v": "CREW MESSROOM", "zh": "二檯"}, {"v": "CREW CABINS", "zh": "船員住艙"}, {"v": "GALLEY", "zh": "廚房"}, {"v": "PROVISIONS STORE ROOM", "zh": "伙食庫"}]}]};
 
 function buildCustomPresetOptions(secKey, currentTitle) {
   const groups = WMC08_PRESETS[secKey] || [];
@@ -1190,15 +1222,6 @@ function selectCustomPreset(cid, secKey, val) {
   item.title = val;
   const titleEl = document.getElementById('ctitle_' + cid);
   if (titleEl) titleEl.value = val;
-  const info = findCustomPresetInfo(secKey, val);
-  if (info && info.area) {
-    const autoAreas = ['', '駕駛台 / Bridge', '住艙 / Accommodation', '甲板 / Deck', '貨艙 / Cargo Hold', '機艙 / Engine Room'];
-    if (autoAreas.includes((item.area || '').trim())) {
-      item.area = info.area;
-      const areaEl = document.getElementById('carea_' + cid);
-      if (areaEl) areaEl.value = info.area;
-    }
-  }
   scheduleSave();
   showToast('已帶入項目：' + val);
 }
@@ -1268,7 +1291,8 @@ function renderChecklistSection(container, secKey) {
     bridge: '駕駛台',
     accommodation: '住艙',
     deck: '甲板',
-    engine: '機艙'
+    engine: '機艙',
+    other: '其他'
   };
   const secCustoms = (report.customItems || []).filter(ci => ci.section === secKey);
   const customHtml = secCustoms.map((ci, idx) => {
@@ -1289,13 +1313,23 @@ function renderChecklistSection(container, secKey) {
         </div>
 
         <label class="field-label" style="margin-top:4px;">項目名稱 Item Title</label>
+        ${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? `
         <select id="csel_${ci.id}" class="custom-preset-select" onchange="selectCustomPreset('${ci.id}','${secKey}',this.value)">
           ${buildCustomPresetOptions(secKey, ci.title)}
-        </select>
-        <input type="text" id="ctitle_${ci.id}" style="margin-top:6px;" value="${escapeHtml(ci.title)}" placeholder="選取上方項目或自行輸入..." oninput="updateCustomField('${ci.id}','title',this.value)">
+        </select>` : ''}
+        <input type="text" id="ctitle_${ci.id}" style="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? 'margin-top:6px;' : ''}" value="${escapeHtml(ci.title)}" placeholder="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? '選取上方項目或自行輸入...' : '輸入其他檢查項目名稱...'}" oninput="updateCustomField('${ci.id}','title',this.value)">
 
         <label class="field-label">細部位置 Area（選填）</label>
-        <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="例如：${secNames[secKey]}特定位置" oninput="updateCustomField('${ci.id}','area',this.value)">
+        <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="需要補充細部位置再填寫（例如：右舷、No.3 貨艙）" oninput="updateCustomField('${ci.id}','area',this.value)">
+
+        ${secKey === 'other' ? `
+        <div class="move-bar">
+          <span class="move-bar-label">移至大項：</span>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','bridge')">駕駛台</button>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','accommodation')">住艙</button>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','deck')">甲板</button>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','engine')">機艙</button>
+        </div>` : ''}
 
         <div class="result-group">
           <button class="res-btn ${ci.result==='Pass'?'active-Pass':''}" onclick="setCustomResult('${ci.id}','Pass')">✓ Pass</button>
@@ -1336,17 +1370,11 @@ function renderChecklistSection(container, secKey) {
 
 function addCustomItem(secKey) {
   if (!report.customItems) report.customItems = [];
-  const defaultAreas = {
-    bridge: '駕駛台 / Bridge',
-    accommodation: '住艙 / Accommodation',
-    deck: '甲板 / Deck',
-    engine: '機艙 / Engine Room'
-  };
   report.customItems.push({
     id: 'c_' + Date.now() + '_' + Math.floor(Math.random()*1000),
     section: secKey,
     title: '',
-    area: defaultAreas[secKey] || '',
+    area: '',
     result: '',
     remarks: '',
     photos: []
@@ -1355,6 +1383,16 @@ function addCustomItem(secKey) {
   render();
   showToast('已新增額外檢查項目');
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function moveCustomItem(cid, targetSec) {
+  const item = (report.customItems || []).find(x => x.id === cid);
+  if (!item) return;
+  const secLabelMap = { bridge: '駕駛台', accommodation: '住艙', deck: '甲板', engine: '機艙', other: '其他' };
+  item.section = targetSec;
+  scheduleSave();
+  render();
+  showToast(`已移至「${secLabelMap[targetSec] || targetSec}」大項`);
 }
 
 function deleteCustomItem(cid) {
@@ -2369,8 +2407,8 @@ async function exportDocx() {
     }
   }
 
-  // Fallback for any legacy customItems without a section
-  const legacyCustoms = (report.customItems || []).filter(ci => !ci.section);
+  // Other / uncategorized custom items
+  const legacyCustoms = (report.customItems || []).filter(ci => !ci.section || ci.section === 'other');
   if (legacyCustoms.length > 0) {
     body += wPara(wRun('其他檢查項目 / OTHER ITEMS', { bold: true, size: 24, color: '0F2942' }), { before: 180, after: 80 });
     for (let i = 0; i < legacyCustoms.length; i++) {
