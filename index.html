@@ -945,13 +945,13 @@ function renderDurationBadgeHtml(r) {
   if (r.visitStart && r.visitEnd) {
     const dur = formatDurationText(r.visitStart, r.visitEnd);
     if (!dur.valid) return `<div class="dt-duration warn">${dur.text}</div>`;
-    return `<div class="dt-duration">⏱ 訪船歷時：${dur.text}</div>`;
+    return `<div class="dt-duration">⏱ ${tr('訪船歷時：', 'Duration: ')}${dur.text}</div>`;
   }
   if (!r.visitStart && !r.visitEnd && r.date) {
-    return `<div class="dt-duration muted">原紀錄日期：${escapeHtml(r.date)}（舊版單日資料，補選起訖時間後會自動更新）</div>`;
+    return `<div class="dt-duration muted">${tr('原紀錄日期：' + escapeHtml(r.date) + '（舊版單日資料，補選起訖時間後會自動更新）', 'Legacy date: ' + escapeHtml(r.date) + ' (Update start/end times if needed)')}</div>`;
   }
   if (r.visitStart && !r.visitEnd) {
-    return `<div class="dt-duration muted">離船時可點選上方「帶入現在」記錄結束時間</div>`;
+    return `<div class="dt-duration muted">${tr('離船時可點選上方「帶入現在」記錄結束時間', 'Tap "Now" above to record end time when leaving')}</div>`;
   }
   return '';
 }
@@ -1138,14 +1138,14 @@ function escapeHtml(str) {
 function renderInfo(container) {
   let draftsHtml = allReports.map(r => {
     const isCur = r.id === report.id;
-    const dName = r.vessel || '(未命名船舶)';
+    const dName = r.vessel || tr('(未命名船舶)', '(Unnamed Vessel)');
     return `
       <div class="draft-item ${isCur ? 'current' : ''}">
         <div onclick="switchReport('${r.id}')" style="flex:1;cursor:pointer;">
-          <div style="font-weight:700;font-size:14px;">${escapeHtml(dName)} ${isCur ? '✓ 使用中' : ''}</div>
-          <div style="font-size:12px;color:#64748b;">${escapeHtml(r.port || '未填港口')} · ${escapeHtml(formatVisitRangeCompact(r))}</div>
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(dName)} ${isCur ? tr('✓ 使用中', '✓ Active') : ''}</div>
+          <div style="font-size:12px;color:#64748b;">${escapeHtml(r.port || tr('未填港口', 'No port'))} · ${escapeHtml(formatVisitRangeCompact(r))}</div>
         </div>
-        ${allReports.length > 1 ? `<button class="btn-danger" onclick="deleteReport('${r.id}')">刪除</button>` : ''}
+        ${allReports.length > 1 ? `<button class="btn-danger" onclick="deleteReport('${r.id}')">${tr('刪除', 'Delete')}</button>` : ''}
       </div>`;
   }).join('');
 
@@ -1163,33 +1163,33 @@ function renderInfo(container) {
     <div class="card">
       <div class="section-title">${tr('基本資料 / BASIC INFORMATION', 'BASIC INFORMATION')}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <button type="button" class="fs-btn ${!isEn()?'active':''}" onclick="setLang('zh')">🇹🇼 中文版（含英文選項）</button>
+        <button type="button" class="fs-btn ${!isEn()?'active':''}" onclick="setLang('zh')">${tr('🇹🇼 中文版（含英文選項）', '中文版 (Bilingual)')}</button>
         <button type="button" class="fs-btn ${isEn()?'active':''}" onclick="setLang('en')">🌐 English Only</button>
       </div>
-      <label class="field-label">船名 Vessel（輸入關鍵字自動建議，新船也會自動記憶）</label>
+      <label class="field-label">${tr('船名 Vessel（輸入關鍵字自動建議，新船也會自動記憶）', 'Vessel Name (Auto-suggest & auto-save new vessels)')}</label>
       <div class="ac-wrap">
-        <input type="text" id="f_vessel" autocomplete="off" value="${escapeHtml(report.vessel)}" placeholder="輸入船名，例如：Paiwan / Bunun / Amis..." oninput="onVesselInput(this.value)" onfocus="onVesselInput(this.value)" onblur="setTimeout(closeVesselDropdown, 220)">
+        <input type="text" id="f_vessel" autocomplete="off" value="${escapeHtml(report.vessel)}" placeholder="${tr('輸入船名，例如：Paiwan / Bunun / Amis...', 'Enter vessel name, e.g., Paiwan / Bunun / Amis...')}" oninput="onVesselInput(this.value)" onfocus="onVesselInput(this.value)" onblur="setTimeout(closeVesselDropdown, 220)">
         <div class="ac-list" id="vesselAcList"></div>
       </div>
-      <label class="field-label">船齡 Vessel Age（選船名自動計算，亦可手動修改）</label>
-      <input type="text" id="f_age" value="${escapeHtml(report.vesselAge)}" placeholder="例如：5.2 年 (Built 2021/06/10)" oninput="report.vesselAge=this.value;scheduleSave()">
-      <label class="field-label">地點 Port</label>
-      <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="例如：Kaohsiung / Tianjin" oninput="report.port=this.value;scheduleSave()">
+      <label class="field-label">${tr('船齡 Vessel Age（選船名自動計算，亦可手動修改）', 'Vessel Age (Auto-calculated or manual)')}</label>
+      <input type="text" id="f_age" value="${escapeHtml(report.vesselAge)}" placeholder="${tr('例如：5.2 年 (Built 2021/06/10)', 'e.g., 5.2 yrs (Built 2021/06/10)')}" oninput="report.vesselAge=this.value;scheduleSave()">
+      <label class="field-label">${tr('地點 Port', 'Port / Location')}</label>
+      <input type="text" id="f_port" value="${escapeHtml(report.port)}" placeholder="${tr('例如：Kaohsiung / Tianjin', 'e.g., Kaohsiung / Tianjin')}" oninput="report.port=this.value;scheduleSave()">
       <div class="dt-box">
-        <div class="dt-box-title">訪船期間 Visit Period</div>
+        <div class="dt-box-title">${tr('訪船期間 Visit Period', 'Visit Period')}</div>
         <div class="dt-row-head">
-          <label class="field-label" style="margin:0;">開始 Start</label>
-          <button type="button" class="chip" onclick="setVisitNow('start')">帶入現在</button>
+          <label class="field-label" style="margin:0;">${tr('開始 Start', 'Start')}</label>
+          <button type="button" class="chip" onclick="setVisitNow('start')">${tr('帶入現在', 'Now')}</button>
         </div>
         <div class="dt-input-wrap">
           <input type="datetime-local" id="f_visitStart" value="${escapeHtml(report.visitStart || '')}" oninput="onVisitDateChange('start', this.value)" onchange="onVisitDateChange('start', this.value)">
         </div>
 
         <div class="dt-row-head" style="margin-top:10px;">
-          <label class="field-label" style="margin:0;">結束 End</label>
+          <label class="field-label" style="margin:0;">${tr('結束 End', 'End')}</label>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="chip" onclick="setVisitNow('end')">帶入現在</button>
-            <button type="button" class="chip" onclick="clearVisitEnd()">清除</button>
+            <button type="button" class="chip" onclick="setVisitNow('end')">${tr('帶入現在', 'Now')}</button>
+            <button type="button" class="chip" onclick="clearVisitEnd()">${tr('清除', 'Clear')}</button>
           </div>
         </div>
         <div class="dt-input-wrap">
@@ -1198,43 +1198,43 @@ function renderInfo(container) {
 
         <div id="visitDurationInfo">${renderDurationBadgeHtml(report)}</div>
       </div>
-      <label class="field-label">稽核員 Auditor</label>
-      <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="輸入稽核員姓名" oninput="report.visitor=this.value;localStorage.setItem('lastVisitor',this.value);scheduleSave()">
-      <label class="field-label">船長 Master（選填）</label>
-      <input type="text" id="f_master" value="${escapeHtml(report.master)}" placeholder="輸入船長姓名" oninput="report.master=this.value;scheduleSave()">
-      <label class="field-label">輪機長 Chief Engineer（選填）</label>
-      <input type="text" id="f_ce" value="${escapeHtml(report.chiefEng)}" placeholder="輸入輪機長姓名" oninput="report.chiefEng=this.value;scheduleSave()">
+      <label class="field-label">${tr('稽核員 Auditor', 'Auditor')}</label>
+      <input type="text" id="f_visitor" value="${escapeHtml(report.visitor)}" placeholder="${tr('輸入稽核員姓名', 'Enter auditor name')}" oninput="report.visitor=this.value;localStorage.setItem('lastVisitor',this.value);scheduleSave()">
+      <label class="field-label">${tr('船長 Master（選填）', 'Master (Optional)')}</label>
+      <input type="text" id="f_master" value="${escapeHtml(report.master)}" placeholder="${tr('輸入船長姓名', 'Enter Master name')}" oninput="report.master=this.value;scheduleSave()">
+      <label class="field-label">${tr('輪機長 Chief Engineer（選填）', 'Chief Engineer (Optional)')}</label>
+      <input type="text" id="f_ce" value="${escapeHtml(report.chiefEng)}" placeholder="${tr('輸入輪機長姓名', 'Enter Chief Engineer name')}" oninput="report.chiefEng=this.value;scheduleSave()">
       <div class="toggle-row">
-        <span>📷 拍照自動加印日期時間浮水印</span>
+        <span>${tr('📷 拍照自動加印日期時間浮水印', '📷 Add date/time watermark to photos')}</span>
         <input type="checkbox" ${wmEnabled ? 'checked' : ''} style="width:20px;height:20px;" onchange="localStorage.setItem('photoWatermark', this.checked ? '1' : '0'); showToast(this.checked ? '已開啟照片時間浮水印' : '已關閉照片時間浮水印');">
       </div>
-      <label class="field-label" style="margin-top:12px;">🔤 介面字體大小（支援雙指縮放）</label>
+      <label class="field-label" style="margin-top:12px;">${tr('🔤 介面字體大小（支援雙指縮放）', '🔤 Font Size (Pinch-to-zoom supported)')}</label>
       <div class="font-size-group">
-        <button type="button" class="fs-btn ${getFontSizeMode()==='normal'?'active':''}" onclick="setFontSizeMode('normal')">標準</button>
-        <button type="button" class="fs-btn ${getFontSizeMode()==='lg'?'active':''}" onclick="setFontSizeMode('lg')">大字</button>
-        <button type="button" class="fs-btn ${getFontSizeMode()==='xl'?'active':''}" onclick="setFontSizeMode('xl')">特大</button>
+        <button type="button" class="fs-btn ${getFontSizeMode()==='normal'?'active':''}" onclick="setFontSizeMode('normal')">${tr('標準', 'Normal')}</button>
+        <button type="button" class="fs-btn ${getFontSizeMode()==='lg'?'active':''}" onclick="setFontSizeMode('lg')">${tr('大字', 'Large')}</button>
+        <button type="button" class="fs-btn ${getFontSizeMode()==='xl'?'active':''}" onclick="setFontSizeMode('xl')">${tr('特大', 'Extra Large')}</button>
       </div>
     </div>
 
     <div class="card">
       <div class="section-title">
-        <span>本機訪船紀錄 (${allReports.length})</span>
-        <button class="btn-sm primary" style="background:var(--navy);" onclick="newReport()">＋ 新增訪船</button>
+        <span>${tr('本機訪船紀錄', 'Local Visit Records')} (${allReports.length})</span>
+        <button class="btn-sm primary" style="background:var(--navy);" onclick="newReport()">${tr('＋ 新增訪船', '＋ New Visit')}</button>
       </div>
       <div class="storage-hint">
-        <span>📦 已儲存照片：${totalPhotos} 張</span>
-        <span>本機空間約 ${mbStr} MB</span>
+        <span>${tr('📦 已儲存照片：' + totalPhotos + ' 張', '📦 Saved Photos: ' + totalPhotos)}</span>
+        <span>${tr('本機空間約 ' + mbStr + ' MB', 'Storage: ~' + mbStr + ' MB')}</span>
       </div>
       ${draftsHtml}
       <div style="display:flex;gap:8px;margin-top:10px;">
-        <button class="btn-block btn-secondary" style="margin:0;" onclick="backupJson()">匯出 JSON 備份</button>
+        <button class="btn-block btn-secondary" style="margin:0;" onclick="backupJson()">${tr('匯出 JSON 備份', 'Export JSON Backup')}</button>
         <label class="btn-block btn-secondary" style="margin:0;text-align:center;">
-          匯入 JSON 備份
+          ${tr('匯入 JSON 備份', 'Import JSON Backup')}
           <input type="file" accept=".json" style="display:none;" onchange="importJson(event)">
         </label>
       </div>
     </div>
-    <div class="version-footer">VCA 訪船檢查表 · v1.31</div>
+    <div class="version-footer">${tr('VCA 訪船檢查表', 'VCA Shipboard Visit')} · v1.32</div>
   `;
 }
 
@@ -1349,7 +1349,7 @@ function renderChecklistSection(container, secKey) {
       <div class="photo-thumb">
         <img src="${p}" onclick="openAnnot('${c.id}', ${idx})" alt="photo">
         <button class="photo-del" onclick="removePhoto('${c.id}', ${idx})">×</button>
-        <span class="photo-edit-tag">點圖標註</span>
+        <span class="photo-edit-tag">${tr('點圖標註', 'Tap to mark')}</span>
       </div>
     `).join('');
 
@@ -1379,24 +1379,24 @@ function renderChecklistSection(container, secKey) {
 
         <div class="photo-actions">
           <label class="photo-btn">
-            📷 現場拍照
+            ${tr('📷 現場拍照', '📷 Take Photo')}
             <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotos(event,'${c.id}')">
           </label>
           <label class="photo-btn">
-            🖼️ 相簿選取
+            ${tr('🖼️ 相簿選取', '🖼️ Photo Library')}
             <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotos(event,'${c.id}')">
           </label>
         </div>
 
         ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
 
-        <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
+        <label class="field-label" style="margin-top:10px;">${tr('簡短結果／異常描述 REMARKS', 'REMARKS / FINDINGS')}</label>
         <div class="quick-chips">
           <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','測試正常')">＋測試正常</button>
           <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','現場改正後正常')">＋現場改正後正常</button>
           <button type="button" class="chip" onclick="appendQuickRemark('${c.id}','要求改善')">＋要求改善</button>
         </div>
-        <textarea id="rem_${c.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
+        <textarea id="rem_${c.id}" placeholder="${tr('現場紀錄或異常描述（可用手機語音輸入）...', 'Remarks or observations (voice input supported)...')}" oninput="report.items['${c.id}'].remarks=this.value;scheduleSave()">${escapeHtml(st.remarks)}</textarea>
       </div>
     `;
   }).join('');
@@ -1411,24 +1411,24 @@ function renderChecklistSection(container, secKey) {
       <div class="photo-thumb">
         <img src="${p}" onclick="openAnnot('custom:${ci.id}', ${pIdx})" alt="photo">
         <button class="photo-del" onclick="removeCustomPhoto('${ci.id}', ${pIdx})">×</button>
-        <span class="photo-edit-tag">點圖標註</span>
+        <span class="photo-edit-tag">${tr('點圖標註', 'Tap to mark')}</span>
       </div>
     `).join('');
 
     return `
       <div class="card ${statusCls}">
         <div class="item-head" style="align-items:center;margin-bottom:8px;">
-          <div class="item-title"><span class="item-num" style="background:var(--accent);">項目 ${idx + 1}</span>${secNames[secKey]}檢查項目</div>
-          <button class="btn-danger" onclick="deleteCustomItem('${ci.id}')">刪除項目</button>
+          <div class="item-title"><span class="item-num" style="background:var(--accent);">${tr('項目', 'Item')} ${idx + 1}</span>${isEn() ? secNames[secKey] : secNames[secKey] + '檢查項目'}</div>
+          <button class="btn-danger" onclick="deleteCustomItem('${ci.id}')">${tr('刪除項目', 'Delete')}</button>
         </div>
 
-        <label class="field-label" style="margin-top:4px;">項目名稱 Item Title</label>
+        <label class="field-label" style="margin-top:4px;">${tr('項目名稱 Item Title', 'Item Title')}</label>
         ${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? `
         <select id="csel_${ci.id}" class="custom-preset-select" onchange="selectCustomPreset('${ci.id}','${secKey}',this.value)">
           ${buildCustomPresetOptions(secKey, ci.title)}
         </select>` : ''}
         <div class="ac-wrap" style="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? 'margin-top:6px;' : ''}">
-          <input type="text" id="ctitle_${ci.id}" autocomplete="off" value="${escapeHtml(ci.title)}" placeholder="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? '選取上方項目，或輸入中英文關鍵字搜尋...' : '輸入其他檢查項目名稱...'}" oninput="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onfocus="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onblur="setTimeout(() => closeCustomAc('${ci.id}'), 220)">
+          <input type="text" id="ctitle_${ci.id}" autocomplete="off" value="${escapeHtml(ci.title)}" placeholder="${(WMC08_PRESETS[secKey] && WMC08_PRESETS[secKey].length) ? tr('選取上方項目，或輸入中英文關鍵字搜尋...', 'Select above or type keyword to search...') : tr('輸入其他檢查項目名稱...', 'Enter custom item title...')}" oninput="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onfocus="onCustomTitleInput('${ci.id}','${secKey}',this.value)" onblur="setTimeout(() => closeCustomAc('${ci.id}'), 220)">
           <div class="ac-list" id="cac_${ci.id}"></div>
         </div>
 
@@ -1453,15 +1453,15 @@ function renderChecklistSection(container, secKey) {
             </div>`;
         })()}
 
-        <label class="field-label">細部位置 Area（選填）</label>
-        <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="需要補充細部位置再填寫（例如：右舷、No.3 貨艙）" oninput="updateCustomField('${ci.id}','area',this.value)">
+        <label class="field-label">${tr('細部位置 Area（選填）', 'Specific Area (Optional)')}</label>
+        <input type="text" id="carea_${ci.id}" value="${escapeHtml(ci.area)}" placeholder="${tr('需要補充細部位置再填寫（例如：右舷、No.3 貨艙）', 'Optional, e.g., Port side, No.3 Hold')}" oninput="updateCustomField('${ci.id}','area',this.value)">
 
         ${secKey === 'other' ? `
         <div class="move-bar">
-          <span class="move-bar-label">移至大項：</span>
-          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','bridge')">駕駛台</button>
-          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','accommodation')">住艙</button>
-          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','deck')">甲板</button>
+          <span class="move-bar-label">${tr('移至大項：', 'Move to: ')}</span>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','bridge')">${tr('駕駛台', 'Bridge')}</button>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','accommodation')">${tr('住艙', 'Accommodation')}</button>
+          <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','deck')">${tr('甲板', 'Deck')}</button>
           <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','engine')">${tr('機艙','Engine')}</button>
           <button type="button" class="move-btn" onclick="moveCustomItem('${ci.id}','drills')">${tr('演習','Drills')}</button>
         </div>` : ''}
@@ -1474,30 +1474,30 @@ function renderChecklistSection(container, secKey) {
 
         <div class="photo-actions">
           <label class="photo-btn">
-            📷 現場拍照
+            ${tr('📷 現場拍照', '📷 Take Photo')}
             <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleCustomPhotos(event,'${ci.id}')">
           </label>
           <label class="photo-btn">
-            🖼️ 相簿選取
+            ${tr('🖼️ 相簿選取', '🖼️ Photo Library')}
             <input type="file" accept="image/*" multiple style="display:none;" onchange="handleCustomPhotos(event,'${ci.id}')">
           </label>
         </div>
 
         ${photosHtml ? `<div class="photo-grid">${photosHtml}</div>` : ''}
 
-        <label class="field-label" style="margin-top:10px;">簡短結果／異常描述 REMARKS</label>
+        <label class="field-label" style="margin-top:10px;">${tr('簡短結果／異常描述 REMARKS', 'REMARKS / FINDINGS')}</label>
         <div class="quick-chips">
-          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','測試正常')">＋測試正常</button>
-          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','現場改正後正常')">＋現場改正後正常</button>
-          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','要求改善')">＋要求改善</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','${tr('測試正常','Test satisfactory')}')">${tr('＋測試正常', '＋Satisfactory')}</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','${tr('現場改正後正常','Rectified on spot')}')">${tr('＋現場改正後正常', '＋Rectified')}</button>
+          <button type="button" class="chip" onclick="appendCustomQuickRemark('${ci.id}','${tr('要求改善','Action required')}')">${tr('＋要求改善', '＋Action required')}</button>
         </div>
-        <textarea id="crem_${ci.id}" placeholder="現場紀錄或異常描述（可用手機語音輸入）..." oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
+        <textarea id="crem_${ci.id}" placeholder="${tr('現場紀錄或異常描述（可用手機語音輸入）...', 'Remarks or observations (voice input supported)...')}" oninput="updateCustomField('${ci.id}','remarks',this.value)">${escapeHtml(ci.remarks)}</textarea>
       </div>
     `;
   }).join('');
 
   const emptyHint = (items.length === 0 && secCustoms.length === 0)
-    ? `<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">目前尚未新增「${secNames[secKey]}」檢查項目，點擊下方按鈕開始新增並選取項目（選取後會自動顯示該項實測重點與英文翻譯）。</div>`
+    ? `<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">${isEn() ? 'No ' + secNames[secKey] + ' items added yet. Tap the button below to add and select an item (inspection focus will appear automatically).' : '目前尚未新增「' + secNames[secKey] + '」檢查項目，點擊下方按鈕開始新增並選取項目（選取後會自動顯示該項實測重點與英文翻譯）。'}</div>`
     : '';
   container.innerHTML += customHtml + `
     <div class="card" style="text-align:center;background:#f8fafc;border-style:dashed;">
@@ -1606,75 +1606,75 @@ function renderSummary(container) {
   const s = getStats();
   container.innerHTML = `
     <div class="card">
-      <div class="section-title">訪船總結 / VISIT SUMMARY</div>
+      <div class="section-title">${tr('訪船總結 / VISIT SUMMARY', 'VISIT SUMMARY')}</div>
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-val">${s.completed}/${s.total}</div><div class="stat-lbl">Completed</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--pass)">${s.pass}</div><div class="stat-lbl">Pass</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--fail)">${s.fail}</div><div class="stat-lbl">Fail</div></div>
         <div class="stat-box"><div class="stat-val" style="color:var(--na)">${s.na}</div><div class="stat-lbl">N/A</div></div>
       </div>
-      <button class="btn-block btn-secondary" onclick="autoFillFindings()">⚡ 一鍵將所有 Fail 項目帶入觀察與追蹤</button>
+      <button class="btn-block btn-secondary" onclick="autoFillFindings()">${tr('⚡ 一鍵將所有 Fail 項目帶入觀察與追蹤', '⚡ Auto-fill All Fail Items')}</button>
 
-      <label class="field-label">觀察事項與後續追蹤 / Findings & Follow-up</label>
+      <label class="field-label">${tr('觀察事項與後續追蹤 / Findings & Follow-up', 'Findings & Follow-up')}</label>
       <textarea style="min-height:110px;" oninput="report.findings=this.value;scheduleSave()" placeholder="現場重要觀察事項與需後續追蹤改善的項目...">${escapeHtml(report.findings)}</textarea>
     </div>
 
     <div class="card">
       <div class="section-title">
-        <span>整體感受評分 / OVERALL IMPRESSION</span>
-        <span style="color:var(--accent);">平均：${s.avg || '—'} / 5</span>
+        <span>${tr('整體感受評分 / OVERALL IMPRESSION', 'OVERALL IMPRESSION')}</span>
+        <span style="color:var(--accent);">${tr('平均：', 'Avg: ')}${s.avg || '—'} / 5</span>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">5 優良 | 4 良好 | 3 尚可 | 2 待改善 | 1 不佳</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${tr('5 優良 | 4 良好 | 3 尚可 | 2 待改善 | 1 不佳', '5 Excellent | 4 Good | 3 Satisfactory | 2 Needs Improvement | 1 Poor')}</div>
 
-      <label class="field-label">船況 Vessel Condition</label>
+      <label class="field-label">${tr('船況 Vessel Condition', 'Vessel Condition')}</label>
       <div class="rating-row">${ratingButtons('condition', report.ratings.condition)}</div>
 
-      <label class="field-label">環境整潔 Housekeeping & Cleanliness</label>
+      <label class="field-label">${tr('環境整潔 Housekeeping & Cleanliness', 'Housekeeping & Cleanliness')}</label>
       <div class="rating-row">${ratingButtons('housekeeping', report.ratings.housekeeping)}</div>
 
-      <label class="field-label">船員表現 - 甲板部門 Deck</label>
+      <label class="field-label">${tr('船員表現 - 甲板部門 Deck', 'Crew Performance - Deck')}</label>
       <div class="rating-row">${ratingButtons('crewDeck', report.ratings.crewDeck)}</div>
 
-      <label class="field-label">船員表現 - 機艙部門 Engine</label>
+      <label class="field-label">${tr('船員表現 - 機艙部門 Engine', 'Crew Performance - Engine')}</label>
       <div class="rating-row">${ratingButtons('crewEngine', report.ratings.crewEngine)}</div>
 
-      <label class="field-label">船員表現 - 船長／整體 Capt./Overall</label>
+      <label class="field-label">${tr('船員表現 - 船長／整體 Capt./Overall', 'Crew Performance - Capt./Overall')}</label>
       <div class="rating-row">${ratingButtons('crewOverall', report.ratings.crewOverall)}</div>
 
-      <label class="field-label">整體評語 / Overall Comments</label>
+      <label class="field-label">${tr('整體評語 / Overall Comments', 'Overall Comments')}</label>
       <textarea oninput="report.overallComments=this.value;scheduleSave()" placeholder="輸入整體訪船評語...">${escapeHtml(report.overallComments)}</textarea>
     </div>
 
     <div class="card">
-      <div class="section-title">電子簽名 / SIGNATURES</div>
-      <label class="field-label">稽核員簽名 Auditor Signature</label>
+      <div class="section-title">${tr('電子簽名 / SIGNATURES', 'SIGNATURES')}</div>
+      <label class="field-label">${tr('稽核員簽名 Auditor Signature', 'Auditor Signature')}</label>
       <div class="sig-box">
         <div class="sig-preview" onclick="openSigModal('sigVisitor', '稽核員簽名 Auditor')">
-          ${report.sigVisitor ? `<img src="${report.sigVisitor}" alt="Auditor Signature">` : `<div class="sig-placeholder">✍️ 點擊開啟全螢幕簽名板</div>`}
+          ${report.sigVisitor ? `<img src="${report.sigVisitor}" alt="Auditor Signature">` : `<div class="sig-placeholder">${tr('✍️ 點擊開啟全螢幕簽名板', '✍️ Tap to sign (Full-screen)')}</div>`}
         </div>
         <div class="sig-bar">
-          <span>${report.sigVisitor ? '已簽名（點擊上方可重簽）' : '尚未簽名'}</span>
-          ${report.sigVisitor ? `<button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSavedSig('sigVisitor')">清除</button>` : ''}
+          <span>${report.sigVisitor ? tr('已簽名（點擊上方可重簽）', 'Signed (Tap above to re-sign)') : tr('尚未簽名', 'Not signed yet')}</span>
+          ${report.sigVisitor ? `<button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSavedSig('sigVisitor')">${tr('清除', 'Clear')}</button>` : ''}
         </div>
       </div>
 
-      <label class="field-label" style="margin-top:12px;">船長簽名 Master Signature</label>
+      <label class="field-label" style="margin-top:12px;">${tr('船長簽名 Master Signature', 'Master Signature')}</label>
       <div class="sig-box">
         <div class="sig-preview" onclick="openSigModal('sigMaster', '船長簽名 Master')">
-          ${report.sigMaster ? `<img src="${report.sigMaster}" alt="Master Signature">` : `<div class="sig-placeholder">✍️ 點擊開啟全螢幕簽名板</div>`}
+          ${report.sigMaster ? `<img src="${report.sigMaster}" alt="Master Signature">` : `<div class="sig-placeholder">${tr('✍️ 點擊開啟全螢幕簽名板', '✍️ Tap to sign (Full-screen)')}</div>`}
         </div>
         <div class="sig-bar">
-          <span>${report.sigMaster ? '已簽名（點擊上方可重簽）' : '尚未簽名'}</span>
-          ${report.sigMaster ? `<button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSavedSig('sigMaster')">清除</button>` : ''}
+          <span>${report.sigMaster ? tr('已簽名（點擊上方可重簽）', 'Signed (Tap above to re-sign)') : tr('尚未簽名', 'Not signed yet')}</span>
+          ${report.sigMaster ? `<button type="button" class="btn-danger" style="padding:4px 10px;font-size:12px;" onclick="clearSavedSig('sigMaster')">${tr('清除', 'Clear')}</button>` : ''}
         </div>
       </div>
     </div>
 
     <div class="card">
-      <button class="btn-block btn-export" onclick="exportDocx('full')">📄 匯出完整 Word 訪船報告 (.docx)</button>
-      <button class="btn-block" style="background:var(--fail);color:#fff;margin-top:8px;" onclick="exportDocx('failOnly')">⚠️ 僅匯出 Fail 缺失項目報告 (.docx)</button>
+      <button class="btn-block btn-export" onclick="exportDocx('full')">${tr('📄 匯出完整 Word 訪船報告 (.docx)', '📄 Export Full Word Report (.docx)')}</button>
+      <button class="btn-block" style="background:var(--fail);color:#fff;margin-top:8px;" onclick="exportDocx('failOnly')">${tr('⚠️ 僅匯出 Fail 缺失項目報告 (.docx)', '⚠️ Export Fail Items Only (.docx)')}</button>
       <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;">
-        100% 離線本機產生，含公司抬頭、頁碼、防拆頁排版、多圖並排與簽名欄。
+        ${tr('100% 離線本機產生，含公司抬頭、頁碼、防拆頁排版、多圖並排與簽名欄。', 'Generated offline on your device with company header, page numbers, side-by-side photos & signatures.')}
       </div>
     </div>
   `;
@@ -2365,6 +2365,7 @@ function triggerDownload(blob, filename) {
 
 async function exportDocx(mode = 'full') {
   const isFailOnly = (mode === 'failOnly');
+  const enDoc = isEn();
   if (isFailOnly) {
     const stdFails = CHECKLIST.filter(c => report.items[c.id]?.result === 'Fail').length;
     const cusFails = (report.customItems || []).filter(ci => ci.result === 'Fail').length;
@@ -2400,8 +2401,9 @@ async function exportDocx(mode = 'full') {
     `<w:tr>` +
       `<w:tc><w:tcPr><w:tcW w:w="1600" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${logoDrawingXml}</w:tc>` +
       `<w:tc><w:tcPr><w:tcW w:w="8000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>` +
-        wPara(wRun(isFailOnly ? '船舶訪船缺失報告（僅 Fail 項目）' : '船舶訪船檢查表', { bold: true, size: 30, color: isFailOnly ? '991B1B' : '0F2942' }), { before: 0, after: 20 }) +
-        wPara(wRun(isFailOnly ? 'SHIPBOARD VISIT – DEFICIENCY REPORT (FAIL ITEMS ONLY)' : 'SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 22, color: '334155' }), { before: 0, after: 0 }) +
+        (enDoc ? wPara(wRun(isFailOnly ? 'SHIPBOARD VISIT – DEFICIENCY REPORT (FAIL ITEMS ONLY)' : 'SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 26, color: isFailOnly ? '991B1B' : '0F2942' }), { before: 0, after: 0 })
+         : (wPara(wRun(isFailOnly ? '船舶訪船缺失報告（僅 Fail 項目）' : '船舶訪船檢查表', { bold: true, size: 30, color: isFailOnly ? '991B1B' : '0F2942' }), { before: 0, after: 20 }) +
+            wPara(wRun(isFailOnly ? 'SHIPBOARD VISIT – DEFICIENCY REPORT (FAIL ITEMS ONLY)' : 'SHIPBOARD VISIT – OPERATIONAL CHECKLIST', { bold: true, size: 22, color: '334155' }), { before: 0, after: 0 }))) +
       `</w:tc>` +
     `</w:tr></w:tbl>`;
   body += wPara('', { before: 20, after: 60 });
@@ -2436,11 +2438,11 @@ async function exportDocx(mode = 'full') {
   );
 
   const SECTIONS = [
-    { key: 'bridge', label: '駕駛台 / BRIDGE' },
-    { key: 'accommodation', label: '住艙 / ACCOMMODATION' },
-    { key: 'deck', label: '甲板 / DECK' },
-    { key: 'engine', label: '機艙 / ENGINE ROOM' },
-    { key: 'drills', label: '演習 / DRILLS' }
+    { key: 'bridge', label: enDoc ? 'BRIDGE' : '駕駛台 / BRIDGE' },
+    { key: 'accommodation', label: enDoc ? 'ACCOMMODATION' : '住艙 / ACCOMMODATION' },
+    { key: 'deck', label: enDoc ? 'DECK' : '甲板 / DECK' },
+    { key: 'engine', label: enDoc ? 'ENGINE ROOM' : '機艙 / ENGINE ROOM' },
+    { key: 'drills', label: enDoc ? 'DRILLS' : '演習 / DRILLS' }
   ];
 
   async function buildPhotoCellXml(photos) {
